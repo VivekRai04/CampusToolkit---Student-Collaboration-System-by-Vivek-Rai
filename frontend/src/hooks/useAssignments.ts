@@ -88,7 +88,6 @@ export function useAssignments(
         const sub = await api.confirmSubmission({
           assignmentId,
           groupId: userGroup.id,
-          currentUser,
           oneDriveVerified: true,
           notes,
         });

@@ -37,7 +37,7 @@ export function useGroups(currentUser: User | null) {
       setIsLoading(true);
       setError(null);
       try {
-        const newGroup = await api.createGroup(name, currentUser);
+        const newGroup = await api.createGroup(name);
         await fetchGroups();
         return newGroup;
       } catch (err: any) {

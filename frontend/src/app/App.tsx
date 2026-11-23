@@ -162,13 +162,7 @@ export const App: React.FC = () => {
     if (!currentUser) return;
     setIsSubmittingForm(true);
     try {
-      let updatedUser: any;
-      if (typeof updateProfile === 'function') {
-        updatedUser = await updateProfile(data.name);
-      } else {
-        // Resilient fallback to API client
-        updatedUser = await api.updateProfile(data.name, currentUser);
-      }
+      const updatedUser = await updateProfile(data.name);
       setIsEditProfileOpen(false);
       showNotification(`Profile name updated to "${updatedUser.name}"!`);
     } catch (err: any) {
@@ -203,7 +197,6 @@ export const App: React.FC = () => {
             <LoginForm
               onSubmit={handleLoginSubmit}
               isLoading={isAuthLoading}
-              availableUsers={allUsers}
             />
           </Card>
         </div>

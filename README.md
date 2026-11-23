@@ -8,8 +8,8 @@ A role-based web application enabling students to form project groups, invite me
 
 - **Frontend:** React 18 + Vite + TypeScript, Tailwind CSS, Framer Motion, React Hook Form + Zod, Lucide React
 - **Backend:** Node.js + Express.js, TypeScript, PostgreSQL Connection Pool (`pg`), JWT Authentication (`jsonwebtoken`), `bcryptjs`
-- **Database:** PostgreSQL 16 (running via Docker) with automated SQL schema & seed runner
-- **State & Sync:** Hybrid dual-mode API client (`src/utils/api.ts`) with automatic fallback to LocalStorage/mock store for standalone UI preview
+- **Database:** PostgreSQL 16 (running via Docker container) with automated SQL schema & seed runner
+- **State & Architecture:** Pure REST API client (`src/utils/api.ts`) communicating directly with Express backend and Docker PostgreSQL database with standard JWT token persistence. LocalStorage mock fallbacks have been completely removed.
 
 ---
 

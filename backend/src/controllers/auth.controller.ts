@@ -187,3 +187,16 @@ export async function getAllUsers(_req: AuthenticatedRequest, res: Response): Pr
     res.status(500).json({ error: 'Error fetching users', details: err.message });
   }
 }
+
+// Public: Get available accounts for login screen autofill
+export async function getAvailableAccounts(_req: Request, res: Response): Promise<void> {
+  try {
+    const result = await query(
+      `SELECT id, name, email, role, student_id AS "studentId", department
+       FROM users ORDER BY role ASC, name ASC`
+    );
+    res.json(result.rows);
+  } catch (err: any) {
+    res.status(500).json({ error: 'Error fetching accounts', details: err.message });
+  }
+}
