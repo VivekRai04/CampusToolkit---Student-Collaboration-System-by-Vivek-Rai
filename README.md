@@ -2,6 +2,10 @@
 
 A production-hardened, role-based academic portal enabling students to form project groups, invite members, and confirm assignment deliverables through a two-step OneDrive verification flow, while professors (administrators) publish course assignments, manage student enrollment, and monitor live submission progress.
 
+> 📖 **Quick Links:**
+> - [Local Setup & Execution Guide (SETUP_GUIDE.md)](./SETUP_GUIDE.md) — Comprehensive instructions for Docker & native setup
+> - [Authorized Credentials (CREDENTIALS.md)](./CREDENTIALS.md) — Pre-seeded Admin & Student accounts
+
 ---
 
 ## 1. Overview of Implementation
