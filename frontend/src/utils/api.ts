@@ -108,8 +108,14 @@ class ApiClient {
 
     // Local fallback
     const users = getStoredItem<User[]>(STORAGE_KEYS.USERS, mockUsers);
-    const userIndex = users.findIndex((u) => u.id === currentUser.id);
-    if (userIndex === -1) throw new Error('User not found.');
+    let userIndex = users.findIndex((u) => u.id === currentUser.id);
+    if (userIndex === -1) {
+      userIndex = users.findIndex((u) => u.email.toLowerCase() === currentUser.email.toLowerCase());
+    }
+    if (userIndex === -1) {
+      users.push({ ...currentUser, name: name.trim() });
+      userIndex = users.length - 1;
+    }
 
     const updatedUser = {
       ...users[userIndex],

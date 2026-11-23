@@ -19,6 +19,7 @@ import { ChangePasswordForm } from '../forms/ChangePasswordForm';
 import { EditProfileForm } from '../forms/EditProfileForm';
 import { PageLoader } from '../components/shared/PageLoader';
 import { Group } from '../data/mockGroups';
+import { api } from '../utils/api';
 import { CreateGroupFormData, InviteMemberFormData } from '../schemas/group.schema';
 import { CreateAssignmentFormData } from '../schemas/assignment.schema';
 import {
@@ -158,11 +159,18 @@ export const App: React.FC = () => {
   };
 
   const handleEditProfileSubmit = async (data: EditProfileFormData) => {
+    if (!currentUser) return;
     setIsSubmittingForm(true);
     try {
-      const updated = await updateProfile(data.name);
+      let updatedUser: any;
+      if (typeof updateProfile === 'function') {
+        updatedUser = await updateProfile(data.name);
+      } else {
+        // Resilient fallback to API client
+        updatedUser = await api.updateProfile(data.name, currentUser);
+      }
       setIsEditProfileOpen(false);
-      showNotification(`Profile name updated to "${updated.name}"!`);
+      showNotification(`Profile name updated to "${updatedUser.name}"!`);
     } catch (err: any) {
       alert(err.message || 'Failed to update profile name');
     } finally {
