@@ -9,16 +9,13 @@ This document contains the default credentials for accessing the **Joineazy Stud
 | Role | Name | Email | Student ID / Track | Password |
 | :--- | :--- | :--- | :--- | :--- |
 | **Admin (Professor)** | Prof. Suhitha Rao Boinapally | `prof.suhitha@joineazy.edu` | Faculty / CSE Dept | `password123` |
-
-> [!NOTE]
-> Per system specifications, **Prof. Suhitha Rao Boinapally** is the initial administrator account.
-> Students are dynamically registered by the professor via the **Student Directory** in the Admin Dashboard, receiving their unique Student ID and temporary password.
+| **Student (Unassigned)** | Vivek Rai | `vivek.rai@joineazy.edu` | `STU-2026-001` | `password123` |
 
 ---
 
 ## 🛡️ Role & Permission Matrix
 
-### Admin (Prof. Suhitha Rao Boinapally)
+### 1. Admin (Prof. Suhitha Rao Boinapally)
 - **Role:** `admin`
 - **Permissions:**
   - Create, publish, update, and delete course assignments.
@@ -27,6 +24,16 @@ This document contains the default credentials for accessing the **Joineazy Stud
   - View real-time submission tracking matrix and submission statuses (*Submitted*, *Pending*, *Overdue*).
   - Register new student accounts via the Student Directory.
   - Edit profile display name.
+
+### 2. Student (Vivek Rai)
+- **Role:** `student`
+- **Permissions:**
+  - Form and lead a project group from scratch (e.g. *CodeCraft Innovators*).
+  - Invite peers via Student ID or College Email.
+  - Dissolve or manage group rosters.
+  - Access external OneDrive assignment deliverable folders.
+  - Complete the two-step deliverable upload confirmation flow.
+  - Self-service password change and display name editing.
 
 ---
 
