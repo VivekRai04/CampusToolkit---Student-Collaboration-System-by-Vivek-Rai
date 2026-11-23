@@ -1,0 +1,307 @@
+import {
+  STORAGE_KEYS,
+  getStoredItem,
+  setStoredItem,
+  resetToSeedData,
+} from './storage';
+import { User, mockUsers } from '../data/mockUsers';
+import { Group, mockGroups } from '../data/mockGroups';
+import { Assignment, Submission, mockAssignments, mockSubmissions } from '../data/mockAssignments';
+
+const API_BASE = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000/api';
+
+class ApiClient {
+  private backendAvailable: boolean | null = null;
+
+  private async checkBackend(): Promise<boolean> {
+    if (this.backendAvailable !== null) return this.backendAvailable;
+    try {
+      const res = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(1200) });
+      this.backendAvailable = res.ok;
+      return res.ok;
+    } catch {
+      this.backendAvailable = false;
+      return false;
+    }
+  }
+
+  public getBackendStatus(): boolean | null {
+    return this.backendAvailable;
+  }
+
+  // --- Auth API ---
+  async login(email: string, _password: string): Promise<{ token: string; user: User }> {
+    const isOnline = await this.checkBackend();
+    if (isOnline) {
+      try {
+        const res = await fetch(`${API_BASE}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password: _password }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setStoredItem(STORAGE_KEYS.AUTH_TOKEN, data.token);
+          setStoredItem(STORAGE_KEYS.CURRENT_USER, data.user);
+          return data;
+        }
+      } catch (e) {
+        console.warn('Backend login failed, using local store:', e);
+      }
+    }
+
+    // Local fallback
+    const users = getStoredItem<User[]>(STORAGE_KEYS.USERS, mockUsers);
+    const user = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+    if (!user) throw new Error('User with this email not found.');
+
+    const token = `local_mock_token_${user.id}`;
+    setStoredItem(STORAGE_KEYS.AUTH_TOKEN, token);
+    setStoredItem(STORAGE_KEYS.CURRENT_USER, user);
+    return { token, user };
+  }
+
+  // --- Groups API ---
+  async getGroups(): Promise<Group[]> {
+    const isOnline = await this.checkBackend();
+    if (isOnline) {
+      try {
+        const token = getStoredItem(STORAGE_KEYS.AUTH_TOKEN, '');
+        const res = await fetch(`${API_BASE}/groups`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) return await res.json();
+      } catch (e) {
+        console.warn('Backend getGroups failed, using local store:', e);
+      }
+    }
+    return getStoredItem<Group[]>(STORAGE_KEYS.GROUPS, mockGroups);
+  }
+
+  async createGroup(name: string, currentUser: User): Promise<Group> {
+    const isOnline = await this.checkBackend();
+    if (isOnline) {
+      try {
+        const token = getStoredItem(STORAGE_KEYS.AUTH_TOKEN, '');
+        const res = await fetch(`${API_BASE}/groups`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ name }),
+        });
+        if (res.ok) return await res.json();
+      } catch (e) {
+        console.warn('Backend createGroup failed, using local store:', e);
+      }
+    }
+
+    const groups = getStoredItem<Group[]>(STORAGE_KEYS.GROUPS, mockGroups);
+    const newGroup: Group = {
+      id: `group_${Date.now()}`,
+      name,
+      createdBy: currentUser.id,
+      creatorName: currentUser.name,
+      createdAt: new Date().toISOString(),
+      members: [
+        {
+          userId: currentUser.id,
+          name: currentUser.name,
+          email: currentUser.email,
+          studentId: currentUser.studentId,
+          roleInGroup: 'leader',
+          joinedAt: new Date().toISOString(),
+        },
+      ],
+    };
+    groups.unshift(newGroup);
+    setStoredItem(STORAGE_KEYS.GROUPS, groups);
+    return newGroup;
+  }
+
+  async addMember(groupId: string, studentIdentifier: string): Promise<{ member: any }> {
+    const isOnline = await this.checkBackend();
+    if (isOnline) {
+      try {
+        const token = getStoredItem(STORAGE_KEYS.AUTH_TOKEN, '');
+        const res = await fetch(`${API_BASE}/groups/${groupId}/members`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ studentIdentifier }),
+        });
+        if (res.ok) return await res.json();
+      } catch (e) {
+        console.warn('Backend addMember failed, using local store:', e);
+      }
+    }
+
+    const users = getStoredItem<User[]>(STORAGE_KEYS.USERS, mockUsers);
+    const targetUser = users.find(
+      (u) =>
+        (u.email.toLowerCase() === studentIdentifier.toLowerCase() ||
+          u.studentId?.toLowerCase() === studentIdentifier.toLowerCase()) &&
+        u.role === 'student'
+    );
+
+    if (!targetUser) {
+      throw new Error(`Student "${studentIdentifier}" not found. Verify email or Student ID.`);
+    }
+
+    const groups = getStoredItem<Group[]>(STORAGE_KEYS.GROUPS, mockGroups);
+    // Check if user already in any group
+    const alreadyInGroup = groups.some((g) => g.members.some((m) => m.userId === targetUser.id));
+    if (alreadyInGroup) {
+      throw new Error(`${targetUser.name} is already assigned to a group.`);
+    }
+
+    const groupIndex = groups.findIndex((g) => g.id === groupId);
+    if (groupIndex === -1) throw new Error('Group not found.');
+
+    const newMember = {
+      userId: targetUser.id,
+      name: targetUser.name,
+      email: targetUser.email,
+      studentId: targetUser.studentId,
+      roleInGroup: 'member' as const,
+      joinedAt: new Date().toISOString(),
+    };
+
+    groups[groupIndex].members.push(newMember);
+    setStoredItem(STORAGE_KEYS.GROUPS, groups);
+    return { member: newMember };
+  }
+
+  // --- Assignments API ---
+  async getAssignments(): Promise<Assignment[]> {
+    const isOnline = await this.checkBackend();
+    if (isOnline) {
+      try {
+        const token = getStoredItem(STORAGE_KEYS.AUTH_TOKEN, '');
+        const res = await fetch(`${API_BASE}/assignments`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) return await res.json();
+      } catch (e) {
+        console.warn('Backend getAssignments failed, using local store:', e);
+      }
+    }
+    return getStoredItem<Assignment[]>(STORAGE_KEYS.ASSIGNMENTS, mockAssignments);
+  }
+
+  async createAssignment(data: Omit<Assignment, 'id' | 'createdAt'>): Promise<Assignment> {
+    const isOnline = await this.checkBackend();
+    if (isOnline) {
+      try {
+        const token = getStoredItem(STORAGE_KEYS.AUTH_TOKEN, '');
+        const res = await fetch(`${API_BASE}/assignments`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(data),
+        });
+        if (res.ok) return await res.json();
+      } catch (e) {
+        console.warn('Backend createAssignment failed, using local store:', e);
+      }
+    }
+
+    const assignments = getStoredItem<Assignment[]>(STORAGE_KEYS.ASSIGNMENTS, mockAssignments);
+    const newAssignment: Assignment = {
+      ...data,
+      id: `asg_${Date.now()}`,
+      createdAt: new Date().toISOString(),
+    };
+    assignments.unshift(newAssignment);
+    setStoredItem(STORAGE_KEYS.ASSIGNMENTS, assignments);
+    return newAssignment;
+  }
+
+  // --- Submissions API ---
+  async getSubmissions(): Promise<Submission[]> {
+    const isOnline = await this.checkBackend();
+    if (isOnline) {
+      try {
+        const token = getStoredItem(STORAGE_KEYS.AUTH_TOKEN, '');
+        const res = await fetch(`${API_BASE}/submissions`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) return await res.json();
+      } catch (e) {
+        console.warn('Backend getSubmissions failed, using local store:', e);
+      }
+    }
+    return getStoredItem<Submission[]>(STORAGE_KEYS.SUBMISSIONS, mockSubmissions);
+  }
+
+  async confirmSubmission(params: {
+    assignmentId: string;
+    groupId: string;
+    currentUser: User;
+    oneDriveVerified: boolean;
+    notes?: string;
+  }): Promise<Submission> {
+    const isOnline = await this.checkBackend();
+    if (isOnline) {
+      try {
+        const token = getStoredItem(STORAGE_KEYS.AUTH_TOKEN, '');
+        const res = await fetch(`${API_BASE}/submissions/confirm`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            assignmentId: params.assignmentId,
+            groupId: params.groupId,
+            onedriveVerified: params.oneDriveVerified,
+            notes: params.notes,
+          }),
+        });
+        if (res.ok) return await res.json();
+      } catch (e) {
+        console.warn('Backend confirmSubmission failed, using local store:', e);
+      }
+    }
+
+    const submissions = getStoredItem<Submission[]>(STORAGE_KEYS.SUBMISSIONS, mockSubmissions);
+    const groups = getStoredItem<Group[]>(STORAGE_KEYS.GROUPS, mockGroups);
+    const assignments = getStoredItem<Assignment[]>(STORAGE_KEYS.ASSIGNMENTS, mockAssignments);
+
+    const group = groups.find((g) => g.id === params.groupId);
+    const assignment = assignments.find((a) => a.id === params.assignmentId);
+
+    const newSub: Submission = {
+      id: `sub_${Date.now()}`,
+      assignmentId: params.assignmentId,
+      groupId: params.groupId,
+      submittedBy: params.currentUser.id,
+      submittedByName: params.currentUser.name,
+      groupName: group?.name,
+      assignmentTitle: assignment?.title,
+      confirmedAt: new Date().toISOString(),
+      oneDriveVerified: params.oneDriveVerified,
+      notes: params.notes || 'Confirmed via 2-Step OneDrive Verification',
+    };
+
+    const existingIndex = submissions.findIndex(
+      (s) => s.assignmentId === params.assignmentId && s.groupId === params.groupId
+    );
+    if (existingIndex >= 0) {
+      submissions[existingIndex] = newSub;
+    } else {
+      submissions.unshift(newSub);
+    }
+
+    setStoredItem(STORAGE_KEYS.SUBMISSIONS, submissions);
+    return newSub;
+  }
+}
+
+export const api = new ApiClient();
+export { resetToSeedData };
