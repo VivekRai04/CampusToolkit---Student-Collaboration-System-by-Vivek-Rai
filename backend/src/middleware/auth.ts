@@ -39,6 +39,9 @@ export function verifyToken(req: AuthenticatedRequest, res: Response, next: Next
   }
 }
 
+// Export verifyJWT alias for strict interface compliance
+export const verifyJWT = verifyToken;
+
 export function requireRole(...roles: Array<'student' | 'admin'>) {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
     if (!req.user) {

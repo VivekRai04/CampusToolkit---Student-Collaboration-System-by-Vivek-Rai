@@ -8,6 +8,7 @@ import authRoutes from './routes/auth.routes.js';
 import groupRoutes from './routes/group.routes.js';
 import assignmentRoutes from './routes/assignment.routes.js';
 import submissionRoutes from './routes/submission.routes.js';
+import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
 
@@ -73,22 +74,7 @@ app.use((_req, res) => {
 });
 
 // 6. Centralized Error Handling Middleware (No internal stack traces leaked)
-app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  // Server-side audit log
-  console.error('[Unhandled API Exception]:', {
-    message: err.message,
-    name: err.name,
-    stack: ENV.NODE_ENV === 'development' ? err.stack : undefined,
-  });
-
-  const statusCode = err.status || 500;
-  // Clean client response
-  res.status(statusCode).json({
-    error: statusCode === 500
-      ? 'An internal server error occurred. Please try again later.'
-      : err.message || 'Request failed.',
-  });
-});
+app.use(errorHandler);
 
 app.listen(ENV.PORT, () => {
   console.log(`🛡️ Joineazy Hardened Backend API listening on port ${ENV.PORT} [${ENV.NODE_ENV}]`);
