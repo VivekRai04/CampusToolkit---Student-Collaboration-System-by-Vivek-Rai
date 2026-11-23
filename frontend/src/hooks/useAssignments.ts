@@ -4,8 +4,12 @@ import { User } from '../data/mockUsers';
 import { Group } from '../data/mockGroups';
 import { api } from '../utils/api';
 
-export function useAssignments(currentUser: User | null, userGroup: Group | null) {
-  const [assignments, setAssignments] = useState<Assignment[]>([]);
+export function useAssignments(
+  currentUser: User | null,
+  userGroup: Group | null,
+  allUsers: User[] = []
+) {
+  const [rawAssignments, setAssignments] = useState<Assignment[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +34,19 @@ export function useAssignments(currentUser: User | null, userGroup: Group | null
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Dynamically resolve creator's up-to-date name
+  const assignments = useMemo(() => {
+    return rawAssignments.map((a) => {
+      const creator = allUsers.find(
+        (u) => u.id === a.createdBy || u.role === 'admin'
+      );
+      return {
+        ...a,
+        creatorName: creator?.name || a.creatorName || 'Professor',
+      };
+    });
+  }, [rawAssignments, allUsers]);
 
   // Assignments filtered for student's group
   const visibleAssignments = useMemo(() => {

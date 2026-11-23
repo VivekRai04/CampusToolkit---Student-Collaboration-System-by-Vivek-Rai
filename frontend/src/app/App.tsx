@@ -59,7 +59,7 @@ export const App: React.FC = () => {
     groupStats,
     confirmSubmission,
     createAssignment,
-  } = useAssignments(currentUser, userGroup);
+  } = useAssignments(currentUser, userGroup, allUsers);
 
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
 

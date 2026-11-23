@@ -157,6 +157,19 @@ class ApiClient {
       setStoredItem(STORAGE_KEYS.SUBMISSIONS, submissions);
     }
 
+    // Also update assignments creatorName
+    const assignments = getStoredItem<Assignment[]>(STORAGE_KEYS.ASSIGNMENTS, mockAssignments);
+    let asgChanged = false;
+    assignments.forEach((a) => {
+      if (a.createdBy === currentUser.id || currentUser.role === 'admin') {
+        a.creatorName = name.trim();
+        asgChanged = true;
+      }
+    });
+    if (asgChanged) {
+      setStoredItem(STORAGE_KEYS.ASSIGNMENTS, assignments);
+    }
+
     return updatedUser;
   }
 
