@@ -13,7 +13,7 @@ export const createAssignmentSchema = z.object({
     .min(1, 'Please select a valid deadline date and time'),
   oneDriveUrl: z
     .string()
-    .url('Please enter a valid URL (e.g. https://onedrive.live.com/...)')
+    .url('Please enter a valid URL (e.g. https://...)')
     .min(5, 'OneDrive URL is required'),
   assignedTo: z
     .string()

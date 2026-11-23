@@ -30,7 +30,7 @@ export const CreateAssignmentForm: React.FC<CreateAssignmentFormProps> = ({
       title: '',
       description: '',
       dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
-      oneDriveUrl: 'https://onedrive.live.com/view.aspx?cid=joineazy-submission-folder',
+      oneDriveUrl: '',
       assignedTo: 'all',
     },
   });
@@ -94,7 +94,6 @@ export const CreateAssignmentForm: React.FC<CreateAssignmentFormProps> = ({
       <Input
         label="OneDrive Submission Link"
         type="url"
-        placeholder="https://onedrive.live.com/view.aspx?..."
         helperText="Students will click this link to access the shared upload folder"
         error={errors.oneDriveUrl?.message}
         {...register('oneDriveUrl')}
