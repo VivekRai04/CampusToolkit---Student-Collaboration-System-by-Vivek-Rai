@@ -35,8 +35,18 @@ export const CreateAssignmentForm: React.FC<CreateAssignmentFormProps> = ({
     },
   });
 
+  const handleFormSubmit = async (data: CreateAssignmentFormData) => {
+    const isoDueDate = !isNaN(Date.parse(data.dueDate))
+      ? new Date(data.dueDate).toISOString()
+      : data.dueDate;
+    await onSubmit({
+      ...data,
+      dueDate: isoDueDate,
+    });
+  };
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit(handleFormSubmit)} className="flex flex-col gap-4">
       <Input
         label="Assignment Title"
         placeholder="e.g. Milestone 3: CI/CD Pipeline & Integration Tests"

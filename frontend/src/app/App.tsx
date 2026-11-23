@@ -128,10 +128,13 @@ export const App: React.FC = () => {
     if (!currentUser) return;
     setIsSubmittingForm(true);
     try {
+      const isoDueDate = !isNaN(Date.parse(data.dueDate))
+        ? new Date(data.dueDate).toISOString()
+        : data.dueDate;
       const newAsg = await createAssignment({
         title: data.title,
         description: data.description,
-        dueDate: data.dueDate,
+        dueDate: isoDueDate,
         oneDriveUrl: data.oneDriveUrl,
         createdBy: currentUser.id,
         creatorName: currentUser.name,
