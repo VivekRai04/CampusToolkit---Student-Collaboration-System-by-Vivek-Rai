@@ -9,7 +9,6 @@ export async function getAssignments(req: AuthenticatedRequest, res: Response): 
     let assignmentsRes;
 
     if (user.role === 'admin') {
-      // Admin sees all assignments
       assignmentsRes = await query(`
         SELECT a.id, a.title, a.description, a.due_date AS "dueDate",
                a.onedrive_url AS "oneDriveUrl", a.created_by AS "createdBy",
@@ -20,7 +19,6 @@ export async function getAssignments(req: AuthenticatedRequest, res: Response): 
         ORDER BY a.due_date ASC
       `);
     } else {
-      // Find the group(s) the student belongs to
       const userGroupRes = await query(
         'SELECT group_id FROM group_members WHERE user_id = $1',
         [user.id]
@@ -36,24 +34,20 @@ export async function getAssignments(req: AuthenticatedRequest, res: Response): 
          LEFT JOIN users u ON a.created_by = u.id
          WHERE a.assigned_to = 'all' OR a.assigned_to = $1
          ORDER BY a.due_date ASC`,
-        [userGroupId || 'none']
+        [userGroupId || '00000000-0000-0000-0000-000000000000']
       );
     }
 
     res.json(assignmentsRes.rows);
   } catch (err: any) {
-    res.status(500).json({ error: 'Failed to fetch assignments', details: err.message });
+    console.error('[GetAssignments Error]:', err);
+    res.status(500).json({ error: 'Failed to retrieve course assignments.' });
   }
 }
 
 export async function createAssignment(req: AuthenticatedRequest, res: Response): Promise<void> {
   const { title, description, dueDate, oneDriveUrl, assignedTo = 'all' } = req.body;
   const user = req.user!;
-
-  if (!title || !description || !dueDate || !oneDriveUrl) {
-    res.status(400).json({ error: 'Title, description, dueDate, and oneDriveUrl are required.' });
-    return;
-  }
 
   try {
     const result = await query(
@@ -64,9 +58,13 @@ export async function createAssignment(req: AuthenticatedRequest, res: Response)
       [title, description, new Date(dueDate).toISOString(), oneDriveUrl, user.id, assignedTo]
     );
 
-    res.status(201).json(result.rows[0]);
+    res.status(201).json({
+      ...result.rows[0],
+      creatorName: user.name,
+    });
   } catch (err: any) {
-    res.status(500).json({ error: 'Failed to create assignment', details: err.message });
+    console.error('[CreateAssignment Error]:', err);
+    res.status(500).json({ error: 'Failed to create assignment.' });
   }
 }
 
@@ -95,7 +93,8 @@ export async function updateAssignment(req: AuthenticatedRequest, res: Response)
 
     res.json(result.rows[0]);
   } catch (err: any) {
-    res.status(500).json({ error: 'Failed to update assignment', details: err.message });
+    console.error('[UpdateAssignment Error]:', err);
+    res.status(500).json({ error: 'Failed to update assignment.' });
   }
 }
 
@@ -110,6 +109,7 @@ export async function deleteAssignment(req: AuthenticatedRequest, res: Response)
     }
     res.json({ message: 'Assignment deleted successfully.', id });
   } catch (err: any) {
-    res.status(500).json({ error: 'Failed to delete assignment', details: err.message });
+    console.error('[DeleteAssignment Error]:', err);
+    res.status(500).json({ error: 'Failed to delete assignment.' });
   }
 }

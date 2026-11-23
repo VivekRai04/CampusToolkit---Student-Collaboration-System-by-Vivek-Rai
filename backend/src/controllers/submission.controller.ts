@@ -20,7 +20,8 @@ export async function getSubmissions(req: AuthenticatedRequest, res: Response): 
 
     res.json(result.rows);
   } catch (err: any) {
-    res.status(500).json({ error: 'Failed to fetch submissions', details: err.message });
+    console.error('[GetSubmissions Error]:', err);
+    res.status(500).json({ error: 'Failed to retrieve submission records.' });
   }
 }
 
@@ -28,23 +29,7 @@ export async function confirmSubmission(req: AuthenticatedRequest, res: Response
   const { assignmentId, groupId, onedriveVerified = true, notes } = req.body;
   const user = req.user!;
 
-  if (!assignmentId || !groupId) {
-    res.status(400).json({ error: 'assignmentId and groupId are required.' });
-    return;
-  }
-
   try {
-    // Verify student belongs to this group
-    const membershipCheck = await query(
-      'SELECT role_in_group FROM group_members WHERE group_id = $1 AND user_id = $2',
-      [groupId, user.id]
-    );
-
-    if (membershipCheck.rows.length === 0 && user.role !== 'admin') {
-      res.status(403).json({ error: 'You are not a member of this group and cannot submit on their behalf.' });
-      return;
-    }
-
     const result = await query(
       `INSERT INTO submissions (assignment_id, group_id, submitted_by, confirmed_at, onedrive_verified, notes)
        VALUES ($1, $2, $3, NOW(), $4, $5)
@@ -65,7 +50,8 @@ export async function confirmSubmission(req: AuthenticatedRequest, res: Response
       submittedByName: user.name,
     });
   } catch (err: any) {
-    res.status(500).json({ error: 'Failed to record submission', details: err.message });
+    console.error('[ConfirmSubmission Error]:', err);
+    res.status(500).json({ error: 'Failed to record OneDrive submission verification.' });
   }
 }
 
@@ -93,6 +79,7 @@ export async function getAnalytics(_req: AuthenticatedRequest, res: Response): P
       groupMatrix: groupMatrix.rows,
     });
   } catch (err: any) {
-    res.status(500).json({ error: 'Failed to fetch analytics', details: err.message });
+    console.error('[GetAnalytics Error]:', err);
+    res.status(500).json({ error: 'Failed to compile submission analytics.' });
   }
 }

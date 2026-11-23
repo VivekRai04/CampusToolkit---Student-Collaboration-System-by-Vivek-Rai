@@ -9,14 +9,33 @@ import {
   getAvailableAccounts,
 } from '../controllers/auth.controller.js';
 import { verifyToken, requireRole } from '../middleware/auth.js';
+import {
+  validateBody,
+  loginInputSchema,
+  studentCreationSchema,
+  changePasswordInputSchema,
+  profileUpdateSchema,
+} from '../middleware/validate.js';
+import { authRateLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
 
-router.post('/login', login);
+router.post('/login', authRateLimiter, validateBody(loginInputSchema), login);
 router.get('/available-accounts', getAvailableAccounts);
-router.post('/students', verifyToken, requireRole('admin'), createStudent);
-router.put('/profile', verifyToken, updateProfile);
-router.post('/change-password', verifyToken, changePassword);
+router.post(
+  '/students',
+  verifyToken,
+  requireRole('admin'),
+  validateBody(studentCreationSchema),
+  createStudent
+);
+router.put('/profile', verifyToken, validateBody(profileUpdateSchema), updateProfile);
+router.post(
+  '/change-password',
+  verifyToken,
+  validateBody(changePasswordInputSchema),
+  changePassword
+);
 router.get('/me', verifyToken, getMe);
 router.get('/users', verifyToken, getAllUsers);
 

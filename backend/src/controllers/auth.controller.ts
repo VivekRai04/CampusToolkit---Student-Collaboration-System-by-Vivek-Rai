@@ -7,13 +7,9 @@ import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 export async function login(req: Request, res: Response): Promise<void> {
   const { email, password } = req.body;
-  if (!email || !password) {
-    res.status(400).json({ error: 'Email and password are required.' });
-    return;
-  }
 
   try {
-    const result = await query('SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [email.trim()]);
+    const result = await query('SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [email]);
     if (result.rows.length === 0) {
       res.status(401).json({ error: 'Invalid email or password.' });
       return;
@@ -35,10 +31,16 @@ export async function login(req: Request, res: Response): Promise<void> {
       department: user.department,
     };
 
-    const token = jwt.sign(tokenPayload, ENV.JWT_SECRET, { expiresIn: '7d' });
+    // Enforce 8h token expiry
+    const token = jwt.sign(tokenPayload, ENV.JWT_SECRET, {
+      expiresIn: '8h',
+      algorithm: 'HS256',
+    });
+
     res.json({ token, user: tokenPayload });
   } catch (err: any) {
-    res.status(500).json({ error: 'Database error during authentication', details: err.message });
+    console.error('[Login Auth Error]:', err);
+    res.status(500).json({ error: 'Authentication service temporarily unavailable.' });
   }
 }
 
@@ -46,15 +48,10 @@ export async function login(req: Request, res: Response): Promise<void> {
 export async function createStudent(req: AuthenticatedRequest, res: Response): Promise<void> {
   const { name, email, studentId, department, password } = req.body;
 
-  if (!name || !email || !studentId) {
-    res.status(400).json({ error: 'Name, email, and studentId are required.' });
-    return;
-  }
-
   try {
     const existing = await query(
       'SELECT id FROM users WHERE LOWER(email) = LOWER($1) OR LOWER(student_id) = LOWER($2)',
-      [email.trim(), studentId.trim()]
+      [email, studentId]
     );
     if (existing.rows.length > 0) {
       res.status(409).json({ error: 'A student with this email or student ID already exists.' });
@@ -69,7 +66,7 @@ export async function createStudent(req: AuthenticatedRequest, res: Response): P
       `INSERT INTO users (name, email, password_hash, role, student_id, department)
        VALUES ($1, $2, $3, 'student', $4, $5)
        RETURNING id, name, email, role, student_id AS "studentId", department`,
-      [name.trim(), email.trim(), passwordHash, studentId.trim(), department || 'Computer Science & Engineering']
+      [name, email, passwordHash, studentId, department || 'Computer Science & Engineering']
     );
 
     res.status(201).json({
@@ -77,7 +74,8 @@ export async function createStudent(req: AuthenticatedRequest, res: Response): P
       student: result.rows[0],
     });
   } catch (err: any) {
-    res.status(500).json({ error: 'Error creating student account', details: err.message });
+    console.error('[CreateStudent Error]:', err);
+    res.status(500).json({ error: 'Could not create student account. Please verify details.' });
   }
 }
 
@@ -86,22 +84,17 @@ export async function updateProfile(req: AuthenticatedRequest, res: Response): P
   const { name } = req.body;
   const user = req.user!;
 
-  if (!name || typeof name !== 'string' || name.trim().length < 2) {
-    res.status(400).json({ error: 'Name must be at least 2 characters.' });
-    return;
-  }
-
   try {
     const result = await query(
       `UPDATE users
        SET name = $1
        WHERE id = $2
        RETURNING id, name, email, role, student_id AS "studentId", department`,
-      [name.trim(), user.id]
+      [name, user.id]
     );
 
     if (result.rows.length === 0) {
-      res.status(404).json({ error: 'User not found.' });
+      res.status(404).json({ error: 'User profile not found.' });
       return;
     }
 
@@ -110,7 +103,8 @@ export async function updateProfile(req: AuthenticatedRequest, res: Response): P
       user: result.rows[0],
     });
   } catch (err: any) {
-    res.status(500).json({ error: 'Error updating profile', details: err.message });
+    console.error('[UpdateProfile Error]:', err);
+    res.status(500).json({ error: 'Could not update profile name.' });
   }
 }
 
@@ -118,16 +112,6 @@ export async function updateProfile(req: AuthenticatedRequest, res: Response): P
 export async function changePassword(req: AuthenticatedRequest, res: Response): Promise<void> {
   const { currentPassword, newPassword } = req.body;
   const user = req.user!;
-
-  if (!currentPassword || !newPassword) {
-    res.status(400).json({ error: 'Current password and new password are required.' });
-    return;
-  }
-
-  if (newPassword.length < 6) {
-    res.status(400).json({ error: 'New password must be at least 6 characters long.' });
-    return;
-  }
 
   try {
     const userRes = await query('SELECT password_hash FROM users WHERE id = $1', [user.id]);
@@ -150,13 +134,14 @@ export async function changePassword(req: AuthenticatedRequest, res: Response): 
 
     res.json({ message: 'Password updated successfully.' });
   } catch (err: any) {
-    res.status(500).json({ error: 'Error updating password', details: err.message });
+    console.error('[ChangePassword Error]:', err);
+    res.status(500).json({ error: 'Could not update password. Please try again.' });
   }
 }
 
 export async function getMe(req: AuthenticatedRequest, res: Response): Promise<void> {
   if (!req.user) {
-    res.status(401).json({ error: 'Unauthorized' });
+    res.status(401).json({ error: 'Unauthorized.' });
     return;
   }
 
@@ -167,12 +152,13 @@ export async function getMe(req: AuthenticatedRequest, res: Response): Promise<v
       [req.user.id]
     );
     if (result.rows.length === 0) {
-      res.status(404).json({ error: 'User not found.' });
+      res.status(404).json({ error: 'User session not found.' });
       return;
     }
     res.json(result.rows[0]);
   } catch (err: any) {
-    res.status(500).json({ error: 'Error fetching profile', details: err.message });
+    console.error('[GetMe Error]:', err);
+    res.status(500).json({ error: 'Failed to retrieve user profile.' });
   }
 }
 
@@ -184,7 +170,8 @@ export async function getAllUsers(_req: AuthenticatedRequest, res: Response): Pr
     );
     res.json(result.rows);
   } catch (err: any) {
-    res.status(500).json({ error: 'Error fetching users', details: err.message });
+    console.error('[GetAllUsers Error]:', err);
+    res.status(500).json({ error: 'Failed to retrieve users directory.' });
   }
 }
 
@@ -197,6 +184,7 @@ export async function getAvailableAccounts(_req: Request, res: Response): Promis
     );
     res.json(result.rows);
   } catch (err: any) {
-    res.status(500).json({ error: 'Error fetching accounts', details: err.message });
+    console.error('[GetAvailableAccounts Error]:', err);
+    res.status(500).json({ error: 'Failed to load authorized accounts.' });
   }
 }

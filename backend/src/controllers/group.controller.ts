@@ -40,7 +40,8 @@ export async function getGroups(req: AuthenticatedRequest, res: Response): Promi
 
     res.json(groups);
   } catch (err: any) {
-    res.status(500).json({ error: 'Failed to fetch groups', details: err.message });
+    console.error('[GetGroups Error]:', err);
+    res.status(500).json({ error: 'Failed to retrieve groups list.' });
   }
 }
 
@@ -48,26 +49,21 @@ export async function createGroup(req: AuthenticatedRequest, res: Response): Pro
   const { name } = req.body;
   const user = req.user!;
 
-  if (!name || typeof name !== 'string' || name.trim().length === 0) {
-    res.status(400).json({ error: 'Group name is required.' });
-    return;
-  }
-
   try {
-    // Check if student already leads or belongs to a group
+    // Check if student is already in a group
     const existingMembership = await query(
       'SELECT group_id FROM group_members WHERE user_id = $1',
       [user.id]
     );
 
     if (existingMembership.rows.length > 0) {
-      res.status(400).json({ error: 'You are already a member of a group. Leave your current group first.' });
+      res.status(400).json({ error: 'You are already enrolled in a group. A student can only belong to one active group.' });
       return;
     }
 
     const groupResult = await query(
       'INSERT INTO groups (name, created_by) VALUES ($1, $2) RETURNING id, name, created_by AS "createdBy", created_at AS "createdAt"',
-      [name.trim(), user.id]
+      [name, user.id]
     );
     const newGroup = groupResult.rows[0];
 
@@ -79,6 +75,7 @@ export async function createGroup(req: AuthenticatedRequest, res: Response): Pro
 
     res.status(201).json({
       ...newGroup,
+      creatorName: user.name,
       members: [
         {
           userId: user.id,
@@ -91,57 +88,41 @@ export async function createGroup(req: AuthenticatedRequest, res: Response): Pro
       ],
     });
   } catch (err: any) {
-    res.status(500).json({ error: 'Failed to create group', details: err.message });
+    console.error('[CreateGroup Error]:', err);
+    res.status(500).json({ error: 'Failed to create group. Please try again.' });
   }
 }
 
 export async function addMember(req: AuthenticatedRequest, res: Response): Promise<void> {
   const { groupId } = req.params;
-  const { studentIdentifier } = req.body; // can be student_id or email
+  const { studentIdentifier } = req.body;
   const currentUser = req.user!;
 
-  if (!studentIdentifier) {
-    res.status(400).json({ error: 'Student email or Student ID is required.' });
-    return;
-  }
-
   try {
-    // Check if current user is member/leader of this group or admin
-    if (currentUser.role !== 'admin') {
-      const leaderCheck = await query(
-        'SELECT role_in_group FROM group_members WHERE group_id = $1 AND user_id = $2',
-        [groupId, currentUser.id]
-      );
-      if (leaderCheck.rows.length === 0) {
-        res.status(403).json({ error: 'You are not a member of this group.' });
-        return;
-      }
-    }
-
-    // Find student
+    // Find student strictly by email or student ID
     const studentRes = await query(
       `SELECT id, name, email, student_id AS "studentId", role
        FROM users
        WHERE (LOWER(email) = LOWER($1) OR LOWER(student_id) = LOWER($1))
          AND role = 'student'`,
-      [studentIdentifier.trim()]
+      [studentIdentifier]
     );
 
     if (studentRes.rows.length === 0) {
-      res.status(404).json({ error: `No student found matching identifier "${studentIdentifier}".` });
+      res.status(404).json({ error: `No registered student found with identifier "${studentIdentifier}".` });
       return;
     }
 
     const studentToAdd = studentRes.rows[0];
 
-    // Check if already in this or another group
+    // Check if student is already assigned to any group
     const membershipCheck = await query(
       'SELECT group_id FROM group_members WHERE user_id = $1',
       [studentToAdd.id]
     );
 
     if (membershipCheck.rows.length > 0) {
-      res.status(409).json({ error: `${studentToAdd.name} is already assigned to a group.` });
+      res.status(409).json({ error: `${studentToAdd.name} is already assigned to a team.` });
       return;
     }
 
@@ -162,6 +143,7 @@ export async function addMember(req: AuthenticatedRequest, res: Response): Promi
       },
     });
   } catch (err: any) {
-    res.status(500).json({ error: 'Failed to add member', details: err.message });
+    console.error('[AddMember Error]:', err);
+    res.status(500).json({ error: 'Failed to add student to group.' });
   }
 }
