@@ -98,11 +98,6 @@ export function useAuth() {
     }
   }, [currentUser, fetchUsers]);
 
-  const resetAllData = useCallback(() => {
-    clearStoredToken();
-    window.location.reload();
-  }, []);
-
   return {
     currentUser,
     allUsers,
@@ -113,7 +108,6 @@ export function useAuth() {
     createStudent,
     changePassword,
     updateProfile,
-    resetAllData,
     refetchUsers: fetchUsers,
     isAdmin: currentUser?.role === 'admin',
     isStudent: currentUser?.role === 'student',

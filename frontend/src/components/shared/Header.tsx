@@ -2,11 +2,10 @@ import React from 'react';
 import { User } from '../../data/mockUsers';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
-import { Shield, GraduationCap, RotateCcw, Layers, LogOut, KeyRound } from 'lucide-react';
+import { Shield, GraduationCap, Layers, LogOut, KeyRound } from 'lucide-react';
 
 export interface HeaderProps {
   currentUser: User | null;
-  onResetData: () => void;
   onLogout: () => void;
   onOpenChangePassword: () => void;
   onOpenEditProfile: () => void;
@@ -14,7 +13,6 @@ export interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   currentUser,
-  onResetData,
   onLogout,
   onOpenChangePassword,
   onOpenEditProfile,
@@ -98,17 +96,6 @@ export const Header: React.FC<HeaderProps> = ({
               </Button>
             </>
           )}
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onResetData}
-            title="Reset Mock Data to Initial Seeds"
-            className="text-slate-400 hover:text-slate-700"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span className="hidden lg:inline">Reset</span>
-          </Button>
         </div>
       </div>
     </header>

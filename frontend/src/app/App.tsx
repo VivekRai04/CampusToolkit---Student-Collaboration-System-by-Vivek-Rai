@@ -39,7 +39,6 @@ export const App: React.FC = () => {
     createStudent,
     changePassword,
     updateProfile,
-    resetAllData,
     isAdmin,
     isLoading: isAuthLoading,
   } = useAuth();
@@ -236,7 +235,6 @@ export const App: React.FC = () => {
   return (
     <Layout
       currentUser={currentUser}
-      onResetData={resetAllData}
       onLogout={logout}
       onOpenChangePassword={() => setIsChangePasswordOpen(true)}
       onOpenEditProfile={() => setIsEditProfileOpen(true)}
