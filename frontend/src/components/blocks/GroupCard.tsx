@@ -3,13 +3,14 @@ import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Group } from '../../data/mockGroups';
-import { Users, Crown, UserPlus, Calendar } from 'lucide-react';
+import { Users, Crown, UserPlus, Calendar, Trash2 } from 'lucide-react';
 import { formatDate } from '../../utils/formatDate';
 
 export interface GroupCardProps {
   group: Group;
   currentUserId?: string;
   onInviteMember?: (group: Group) => void;
+  onDissolveGroup?: (group: Group) => void;
   canInvite?: boolean;
 }
 
@@ -17,8 +18,12 @@ export const GroupCard: React.FC<GroupCardProps> = ({
   group,
   currentUserId,
   onInviteMember,
+  onDissolveGroup,
   canInvite = true,
 }) => {
+  const isLeader = group.members.some(
+    (m) => m.userId === currentUserId && m.roleInGroup === 'leader'
+  ) || group.createdBy === currentUserId;
   return (
     <Card className="flex flex-col justify-between border-slate-200">
       <div>
@@ -81,8 +86,22 @@ export const GroupCard: React.FC<GroupCardProps> = ({
         </div>
       </div>
 
-      {canInvite && onInviteMember && (
-        <div className="pt-4 mt-3 border-t border-border flex justify-end">
+      <div className="pt-4 mt-3 border-t border-border flex items-center justify-between gap-2">
+        {isLeader && onDissolveGroup ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => onDissolveGroup(group)}
+            className="text-danger hover:bg-danger/10 text-fs-xs"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            Dissolve Group
+          </Button>
+        ) : (
+          <div />
+        )}
+
+        {canInvite && onInviteMember && (
           <Button
             size="sm"
             variant="outline"
@@ -92,8 +111,8 @@ export const GroupCard: React.FC<GroupCardProps> = ({
             <UserPlus className="w-3.5 h-3.5" />
             Add Member
           </Button>
-        </div>
-      )}
+        )}
+      </div>
     </Card>
   );
 };

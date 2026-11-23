@@ -15,6 +15,11 @@ export function useAssignments(
   const [error, setError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
+    if (!currentUser) {
+      setAssignments([]);
+      setSubmissions([]);
+      return;
+    }
     setIsLoading(true);
     setError(null);
     try {
@@ -22,18 +27,18 @@ export function useAssignments(
         api.getAssignments(),
         api.getSubmissions(),
       ]);
-      setAssignments(asgData);
-      setSubmissions(subData);
+      setAssignments(Array.isArray(asgData) ? asgData : []);
+      setSubmissions(Array.isArray(subData) ? subData : []);
     } catch (err: any) {
       setError(err.message || 'Failed to load assignments');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [currentUser]);
 
   useEffect(() => {
     fetchData();
-  }, [fetchData]);
+  }, [fetchData, currentUser]);
 
   // Dynamically resolve creator's up-to-date name
   const assignments = useMemo(() => {

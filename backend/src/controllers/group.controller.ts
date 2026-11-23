@@ -147,3 +147,30 @@ export async function addMember(req: AuthenticatedRequest, res: Response): Promi
     res.status(500).json({ error: 'Failed to add student to group.' });
   }
 }
+
+export async function deleteGroup(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const { groupId } = req.params;
+  const user = req.user!;
+
+  try {
+    const groupRes = await query('SELECT created_by FROM groups WHERE id = $1', [groupId]);
+    if (groupRes.rows.length === 0) {
+      res.status(404).json({ error: 'Group not found.' });
+      return;
+    }
+
+    if (user.role !== 'admin' && groupRes.rows[0].created_by !== user.id) {
+      res.status(403).json({ error: 'Only the group leader or an administrator can dissolve this group.' });
+      return;
+    }
+
+    await query('DELETE FROM submissions WHERE group_id = $1', [groupId]);
+    await query('DELETE FROM group_members WHERE group_id = $1', [groupId]);
+    await query('DELETE FROM groups WHERE id = $1', [groupId]);
+
+    res.json({ message: 'Group dissolved successfully.' });
+  } catch (err: any) {
+    console.error('[DeleteGroup Error]:', err);
+    res.status(500).json({ error: 'Failed to dissolve group.' });
+  }
+}

@@ -26,6 +26,7 @@ export interface StudentDashboardSectionProps {
   groupStats: { total: number; submitted: number; percent: number };
   onOpenCreateGroupModal: () => void;
   onOpenInviteMemberModal: (group: Group) => void;
+  onDissolveGroup?: (group: Group) => Promise<void> | void;
   onConfirmSubmission: (assignmentId: string, notes?: string) => Promise<void>;
   filterTab?: 'all' | 'dashboard' | 'groups' | 'assignments';
 }
@@ -39,6 +40,7 @@ export const StudentDashboardSection: React.FC<StudentDashboardSectionProps> = (
   groupStats,
   onOpenCreateGroupModal,
   onOpenInviteMemberModal,
+  onDissolveGroup,
   onConfirmSubmission,
   filterTab = 'all',
 }) => {
@@ -105,6 +107,7 @@ export const StudentDashboardSection: React.FC<StudentDashboardSectionProps> = (
                   group={userGroup}
                   currentUserId={currentUser.id}
                   onInviteMember={onOpenInviteMemberModal}
+                  onDissolveGroup={onDissolveGroup}
                   canInvite={true}
                 />
               </div>

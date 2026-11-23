@@ -131,6 +131,14 @@ class ApiClient {
     return this.handleResponse<{ member: any }>(res, 'Failed to add student to group');
   }
 
+  async deleteGroup(groupId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/groups/${groupId}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(true),
+    });
+    await this.handleResponse<{ message: string }>(res, 'Failed to dissolve group');
+  }
+
   // --- Assignments API ---
   async getAssignments(): Promise<Assignment[]> {
     const res = await fetch(`${API_BASE}/assignments`, {

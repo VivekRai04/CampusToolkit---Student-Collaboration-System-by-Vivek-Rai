@@ -49,6 +49,7 @@ export const App: React.FC = () => {
     userGroup,
     createGroup,
     inviteMember,
+    deleteGroup,
   } = useGroups(currentUser);
 
   const {
@@ -107,6 +108,18 @@ export const App: React.FC = () => {
       alert(err.message || 'Error adding member');
     } finally {
       setIsSubmittingForm(false);
+    }
+  };
+
+  const handleDissolveGroup = async (group: Group) => {
+    if (!window.confirm(`Are you sure you want to dissolve "${group.name}"? This will allow all group members to join or create another group.`)) {
+      return;
+    }
+    try {
+      await deleteGroup(group.id);
+      showNotification(`Group "${group.name}" has been dissolved.`);
+    } catch (err: any) {
+      alert(err.message || 'Failed to dissolve group');
     }
   };
 
@@ -274,6 +287,7 @@ export const App: React.FC = () => {
           groupStats={groupStats}
           onOpenCreateGroupModal={() => setIsCreateGroupOpen(true)}
           onOpenInviteMemberModal={(g) => setInviteGroupTarget(g)}
+          onDissolveGroup={handleDissolveGroup}
           onConfirmSubmission={async (asgId, notes) => {
             await confirmSubmission(asgId, notes);
             showNotification('Submission confirmed and recorded on OneDrive!');

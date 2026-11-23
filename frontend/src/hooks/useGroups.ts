@@ -9,26 +9,30 @@ export function useGroups(currentUser: User | null) {
   const [error, setError] = useState<string | null>(null);
 
   const fetchGroups = useCallback(async () => {
+    if (!currentUser) {
+      setGroups([]);
+      return;
+    }
     setIsLoading(true);
     setError(null);
     try {
       const data = await api.getGroups();
-      setGroups(data);
+      setGroups(Array.isArray(data) ? data : []);
     } catch (err: any) {
       setError(err.message || 'Failed to load groups');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [currentUser]);
 
   useEffect(() => {
     fetchGroups();
-  }, [fetchGroups]);
+  }, [fetchGroups, currentUser]);
 
   // Current user's group (if student is in one)
   const userGroup = useMemo(() => {
     if (!currentUser) return null;
-    return groups.find((g) => g.members.some((m) => m.userId === currentUser.id)) || null;
+    return groups.find((g) => g.members?.some((m) => m.userId === currentUser.id)) || null;
   }, [groups, currentUser]);
 
   const createGroup = useCallback(
@@ -68,6 +72,23 @@ export function useGroups(currentUser: User | null) {
     [fetchGroups]
   );
 
+  const deleteGroup = useCallback(
+    async (groupId: string) => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        await api.deleteGroup(groupId);
+        await fetchGroups();
+      } catch (err: any) {
+        setError(err.message || 'Failed to dissolve group');
+        throw err;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [fetchGroups]
+  );
+
   return {
     groups,
     userGroup,
@@ -76,5 +97,6 @@ export function useGroups(currentUser: User | null) {
     refetchGroups: fetchGroups,
     createGroup,
     inviteMember,
+    deleteGroup,
   };
 }

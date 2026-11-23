@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getGroups, createGroup, addMember } from '../controllers/group.controller.js';
+import { getGroups, createGroup, addMember, deleteGroup } from '../controllers/group.controller.js';
 import { verifyToken, requireRole, requireGroupMembership } from '../middleware/auth.js';
 import { validateBody, createGroupInputSchema, addMemberInputSchema } from '../middleware/validate.js';
 
@@ -19,6 +19,11 @@ router.post(
   requireGroupMembership('params', 'groupId'),
   validateBody(addMemberInputSchema),
   addMember
+);
+router.delete(
+  '/:groupId',
+  requireRole('student', 'admin'),
+  deleteGroup
 );
 
 export default router;
