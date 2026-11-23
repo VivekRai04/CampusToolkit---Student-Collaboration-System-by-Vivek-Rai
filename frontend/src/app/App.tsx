@@ -236,8 +236,6 @@ export const App: React.FC = () => {
     <Layout
       currentUser={currentUser}
       onLogout={logout}
-      onOpenChangePassword={() => setIsChangePasswordOpen(true)}
-      onOpenEditProfile={() => setIsEditProfileOpen(true)}
     >
       {/* Toast Notification Banner */}
       {actionNotice && (

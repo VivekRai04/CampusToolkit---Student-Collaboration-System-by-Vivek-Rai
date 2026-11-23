@@ -2,20 +2,16 @@ import React from 'react';
 import { User } from '../../data/mockUsers';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
-import { Shield, GraduationCap, Layers, LogOut, KeyRound } from 'lucide-react';
+import { Shield, GraduationCap, Layers, LogOut } from 'lucide-react';
 
 export interface HeaderProps {
   currentUser: User | null;
   onLogout: () => void;
-  onOpenChangePassword: () => void;
-  onOpenEditProfile: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   currentUser,
   onLogout,
-  onOpenChangePassword,
-  onOpenEditProfile,
 }) => {
   return (
     <header className="sticky top-0 z-40 w-full bg-surface border-b border-border shadow-sm">
@@ -40,11 +36,11 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* User Pill & Account Actions */}
+        {/* User Pill & Sign Out Action */}
         <div className="flex items-center gap-2 sm:gap-3">
           {currentUser && (
             <>
-              <div className="flex items-center gap-2 bg-muted/70 px-3 py-1.5 rounded-xl border border-border">
+              <div className="flex items-center gap-2 bg-muted px-3 py-1.5 rounded-xl border border-border">
                 {currentUser.role === 'admin' ? (
                   <Shield className="w-4 h-4 text-primary" />
                 ) : (
@@ -64,27 +60,6 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
 
               <Button
-                variant="outline"
-                size="sm"
-                onClick={onOpenEditProfile}
-                title="Edit Full Name"
-                className="text-slate-600 hover:text-slate-900"
-              >
-                <span className="inline">Edit Name</span>
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onOpenChangePassword}
-                title="Change Password"
-                className="text-slate-600 hover:text-slate-900"
-              >
-                <KeyRound className="w-4 h-4" />
-                <span className="hidden md:inline">Change Password</span>
-              </Button>
-
-              <Button
                 variant="ghost"
                 size="sm"
                 onClick={onLogout}
@@ -92,7 +67,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="text-danger hover:bg-danger/10"
               >
                 <LogOut className="w-4 h-4" />
-                <span className="hidden md:inline">Sign Out</span>
+                <span className="hidden sm:inline">Sign Out</span>
               </Button>
             </>
           )}
