@@ -71,23 +71,11 @@ export const AdminDashboardSection: React.FC<AdminDashboardSectionProps> = ({
       {/* KPI Cards Row */}
       {showKpis && (
         <div>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 className="text-fs-xl font-bold text-slate-900">Course Administration Analytics</h2>
-              <p className="text-fs-xs text-slate-500">
-                Live monitoring of assignments, student enrollment, and OneDrive verifications.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="outline" onClick={onOpenCreateStudentModal}>
-                <UserPlus className="w-4 h-4" />
-                Add Student
-              </Button>
-              <Button size="sm" onClick={onOpenCreateAssignmentModal}>
-                <PlusCircle className="w-4 h-4" />
-                New Assignment
-              </Button>
-            </div>
+          <div className="mb-4">
+            <h2 className="text-fs-xl font-bold text-slate-900">Course Administration Analytics</h2>
+            <p className="text-fs-xs text-slate-500">
+              Live monitoring of assignments, student enrollment, and OneDrive verifications.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
