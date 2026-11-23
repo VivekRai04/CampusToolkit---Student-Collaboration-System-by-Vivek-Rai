@@ -19,6 +19,7 @@ import {
   Layers,
   UserPlus,
   GraduationCap,
+  Trash2,
 } from 'lucide-react';
 import { formatDate, formatRelativeDays } from '../../utils/formatDate';
 
@@ -30,6 +31,7 @@ export interface AdminDashboardSectionProps {
   onOpenCreateAssignmentModal: () => void;
   onOpenInviteMemberModal: (group: Group) => void;
   onOpenCreateStudentModal: () => void;
+  onDeleteAssignment?: (id: string, title: string) => Promise<void> | void;
   filterTab?: 'all' | 'dashboard' | 'groups' | 'assignments' | 'analytics' | 'students';
 }
 
@@ -41,6 +43,7 @@ export const AdminDashboardSection: React.FC<AdminDashboardSectionProps> = ({
   onOpenCreateAssignmentModal,
   onOpenInviteMemberModal,
   onOpenCreateStudentModal,
+  onDeleteAssignment,
   filterTab = 'all',
 }) => {
   const students = allUsers.filter((u) => u.role === 'student');
@@ -333,7 +336,7 @@ export const AdminDashboardSection: React.FC<AdminDashboardSectionProps> = ({
                     </div>
                   </div>
 
-                  <div className="pt-3 mt-4 border-t border-border flex items-center justify-between">
+                  <div className="pt-3 mt-4 border-t border-border flex items-center justify-between gap-2">
                     <a
                       href={asg.oneDriveUrl}
                       target="_blank"
@@ -343,6 +346,19 @@ export const AdminDashboardSection: React.FC<AdminDashboardSectionProps> = ({
                       <ExternalLink className="w-3.5 h-3.5" />
                       Open OneDrive Folder
                     </a>
+
+                    {onDeleteAssignment && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => onDeleteAssignment(asg.id, asg.title)}
+                        className="text-danger hover:bg-danger/10 text-fs-xs h-7 px-2"
+                        title="Delete Assignment"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Delete
+                      </Button>
+                    )}
                   </div>
                 </Card>
               );

@@ -60,6 +60,7 @@ export const App: React.FC = () => {
     groupStats,
     confirmSubmission,
     createAssignment,
+    deleteAssignment,
   } = useAssignments(currentUser, userGroup, allUsers);
 
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
@@ -142,6 +143,18 @@ export const App: React.FC = () => {
       alert(err.message || 'Error creating assignment');
     } finally {
       setIsSubmittingForm(false);
+    }
+  };
+
+  const handleDeleteAssignment = async (id: string, title: string) => {
+    if (!window.confirm(`Are you sure you want to delete assignment "${title}"? This will also remove any student submissions associated with it.`)) {
+      return;
+    }
+    try {
+      await deleteAssignment(id);
+      showNotification(`Assignment "${title}" has been deleted.`);
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete assignment');
     }
   };
 
@@ -275,6 +288,7 @@ export const App: React.FC = () => {
           onOpenCreateAssignmentModal={() => setIsCreateAssignmentOpen(true)}
           onOpenInviteMemberModal={(g) => setInviteGroupTarget(g)}
           onOpenCreateStudentModal={() => setIsCreateStudentOpen(true)}
+          onDeleteAssignment={handleDeleteAssignment}
           filterTab={activeTab === 'dashboard' ? 'all' : activeTab}
         />
       ) : (

@@ -156,6 +156,14 @@ class ApiClient {
     return this.handleResponse<Assignment>(res, 'Failed to create assignment');
   }
 
+  async deleteAssignment(id: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/assignments/${id}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(true),
+    });
+    await this.handleResponse<{ message: string }>(res, 'Failed to delete assignment');
+  }
+
   // --- Submissions API ---
   async getSubmissions(): Promise<Submission[]> {
     const res = await fetch(`${API_BASE}/submissions`, {

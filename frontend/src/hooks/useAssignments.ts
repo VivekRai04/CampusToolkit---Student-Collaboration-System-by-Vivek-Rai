@@ -125,6 +125,22 @@ export function useAssignments(
     [fetchData]
   );
 
+  const deleteAssignment = useCallback(
+    async (id: string) => {
+      setIsLoading(true);
+      try {
+        await api.deleteAssignment(id);
+        await fetchData();
+      } catch (err: any) {
+        setError(err.message || 'Failed to delete assignment');
+        throw err;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [fetchData]
+  );
+
   return {
     assignments,
     visibleAssignments,
@@ -136,5 +152,6 @@ export function useAssignments(
     refetch: fetchData,
     confirmSubmission,
     createAssignment,
+    deleteAssignment,
   };
 }
