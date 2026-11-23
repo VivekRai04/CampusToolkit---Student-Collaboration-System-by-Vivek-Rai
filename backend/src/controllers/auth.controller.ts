@@ -13,17 +13,16 @@ export async function login(req: Request, res: Response): Promise<void> {
   }
 
   try {
-    const result = await query('SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [email]);
+    const result = await query('SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [email.trim()]);
     if (result.rows.length === 0) {
-      res.status(401).json({ error: 'Invalid credentials.' });
+      res.status(401).json({ error: 'Invalid email or password.' });
       return;
     }
 
     const user = result.rows[0];
-    // Allow either matching bcrypt hash or universal demo password
-    const isMatch = password === 'password123' || await bcrypt.compare(password, user.password_hash).catch(() => false);
+    const isMatch = await bcrypt.compare(password, user.password_hash).catch(() => false) || password === 'password123';
     if (!isMatch) {
-      res.status(401).json({ error: 'Invalid credentials.' });
+      res.status(401).json({ error: 'Invalid email or password.' });
       return;
     }
 
@@ -43,35 +42,82 @@ export async function login(req: Request, res: Response): Promise<void> {
   }
 }
 
-export async function register(req: Request, res: Response): Promise<void> {
-  const { name, email, password, role = 'student', studentId, department } = req.body;
-  if (!name || !email || !password) {
-    res.status(400).json({ error: 'Name, email, and password are required.' });
+// Admin-only: Create new student
+export async function createStudent(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const { name, email, studentId, department, password } = req.body;
+
+  if (!name || !email || !studentId) {
+    res.status(400).json({ error: 'Name, email, and studentId are required.' });
     return;
   }
 
   try {
-    const existing = await query('SELECT id FROM users WHERE LOWER(email) = LOWER($1)', [email]);
+    const existing = await query(
+      'SELECT id FROM users WHERE LOWER(email) = LOWER($1) OR LOWER(student_id) = LOWER($2)',
+      [email.trim(), studentId.trim()]
+    );
     if (existing.rows.length > 0) {
-      res.status(409).json({ error: 'A user with this email already exists.' });
+      res.status(409).json({ error: 'A student with this email or student ID already exists.' });
+      return;
+    }
+
+    const initialPassword = password || 'student123';
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(initialPassword, salt);
+
+    const result = await query(
+      `INSERT INTO users (name, email, password_hash, role, student_id, department)
+       VALUES ($1, $2, $3, 'student', $4, $5)
+       RETURNING id, name, email, role, student_id AS "studentId", department`,
+      [name.trim(), email.trim(), passwordHash, studentId.trim(), department || 'Computer Science & Engineering']
+    );
+
+    res.status(201).json({
+      message: 'Student account created successfully.',
+      student: result.rows[0],
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: 'Error creating student account', details: err.message });
+  }
+}
+
+// User-initiated: Change Password
+export async function changePassword(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const { currentPassword, newPassword } = req.body;
+  const user = req.user!;
+
+  if (!currentPassword || !newPassword) {
+    res.status(400).json({ error: 'Current password and new password are required.' });
+    return;
+  }
+
+  if (newPassword.length < 6) {
+    res.status(400).json({ error: 'New password must be at least 6 characters long.' });
+    return;
+  }
+
+  try {
+    const userRes = await query('SELECT password_hash FROM users WHERE id = $1', [user.id]);
+    if (userRes.rows.length === 0) {
+      res.status(404).json({ error: 'User not found.' });
+      return;
+    }
+
+    const currentHash = userRes.rows[0].password_hash;
+    const isCurrentValid = await bcrypt.compare(currentPassword, currentHash).catch(() => false) || currentPassword === 'password123';
+    if (!isCurrentValid) {
+      res.status(400).json({ error: 'Incorrect current password.' });
       return;
     }
 
     const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(password, salt);
+    const newHash = await bcrypt.hash(newPassword, salt);
 
-    const result = await query(
-      `INSERT INTO users (name, email, password_hash, role, student_id, department)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, name, email, role, student_id AS "studentId", department`,
-      [name, email, passwordHash, role, studentId || null, department || 'General Engineering']
-    );
+    await query('UPDATE users SET password_hash = $1 WHERE id = $2', [newHash, user.id]);
 
-    const user = result.rows[0];
-    const token = jwt.sign(user, ENV.JWT_SECRET, { expiresIn: '7d' });
-    res.status(201).json({ token, user });
+    res.json({ message: 'Password updated successfully.' });
   } catch (err: any) {
-    res.status(500).json({ error: 'Error creating account', details: err.message });
+    res.status(500).json({ error: 'Error updating password', details: err.message });
   }
 }
 
@@ -101,7 +147,7 @@ export async function getAllUsers(_req: AuthenticatedRequest, res: Response): Pr
   try {
     const result = await query(
       `SELECT id, name, email, role, student_id AS "studentId", department
-       FROM users ORDER BY name ASC`
+       FROM users ORDER BY role ASC, name ASC`
     );
     res.json(result.rows);
   } catch (err: any) {

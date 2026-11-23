@@ -3,12 +3,12 @@ import { mockGroups, Group } from '../data/mockGroups';
 import { mockAssignments, mockSubmissions, Assignment, Submission } from '../data/mockAssignments';
 
 const STORAGE_KEYS = {
-  USERS: 'joineazy_users',
-  GROUPS: 'joineazy_groups',
-  ASSIGNMENTS: 'joineazy_assignments',
-  SUBMISSIONS: 'joineazy_submissions',
-  CURRENT_USER: 'joineazy_current_user',
-  AUTH_TOKEN: 'joineazy_jwt_token',
+  USERS: 'joineazy_users_v2',
+  GROUPS: 'joineazy_groups_v2',
+  ASSIGNMENTS: 'joineazy_assignments_v2',
+  SUBMISSIONS: 'joineazy_submissions_v2',
+  CURRENT_USER: 'joineazy_current_user_v2',
+  AUTH_TOKEN: 'joineazy_jwt_token_v2',
 };
 
 export function getStoredItem<T>(key: string, fallback: T): T {
@@ -22,10 +22,14 @@ export function getStoredItem<T>(key: string, fallback: T): T {
   }
 }
 
-export function setStoredItem<T>(key: string, value: T): void {
+export function setStoredItem<T>(key: string, value: T | null): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    if (value === null) {
+      localStorage.removeItem(key);
+    } else {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
   } catch (e) {
     console.error(`Failed to save key ${key} to localStorage:`, e);
   }
@@ -41,8 +45,8 @@ export function resetToSeedData(): {
   setStoredItem(STORAGE_KEYS.GROUPS, mockGroups);
   setStoredItem(STORAGE_KEYS.ASSIGNMENTS, mockAssignments);
   setStoredItem(STORAGE_KEYS.SUBMISSIONS, mockSubmissions);
-  setStoredItem(STORAGE_KEYS.CURRENT_USER, mockUsers[1]); // Default to Student Vivek
-  setStoredItem(STORAGE_KEYS.AUTH_TOKEN, 'demo_mock_jwt_token_2026');
+  setStoredItem(STORAGE_KEYS.CURRENT_USER, null); // Clear logged in user so login is requested
+  setStoredItem(STORAGE_KEYS.AUTH_TOKEN, null);
   return {
     users: mockUsers,
     groups: mockGroups,

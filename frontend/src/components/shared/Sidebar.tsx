@@ -5,9 +5,10 @@ import {
   Users,
   FileCheck2,
   BarChart3,
+  UserCheck,
 } from 'lucide-react';
 
-export type NavTab = 'dashboard' | 'groups' | 'assignments' | 'analytics';
+export type NavTab = 'dashboard' | 'groups' | 'assignments' | 'analytics' | 'students';
 
 export interface SidebarProps {
   activeTab: NavTab;
@@ -25,7 +26,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'groups' as NavTab, label: isAdmin ? 'All Groups' : 'My Group', icon: Users },
     { id: 'assignments' as NavTab, label: 'Assignments', icon: FileCheck2 },
     ...(isAdmin
-      ? [{ id: 'analytics' as NavTab, label: 'Submission Matrix', icon: BarChart3 }]
+      ? [
+          { id: 'analytics' as NavTab, label: 'Submission Matrix', icon: BarChart3 },
+          { id: 'students' as NavTab, label: 'Student Directory', icon: UserCheck },
+        ]
       : []),
   ];
 

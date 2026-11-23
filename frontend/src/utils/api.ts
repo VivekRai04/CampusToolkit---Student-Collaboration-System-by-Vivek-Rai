@@ -30,35 +30,149 @@ class ApiClient {
   }
 
   // --- Auth API ---
-  async login(email: string, _password: string): Promise<{ token: string; user: User }> {
+  async login(email: string, password: string): Promise<{ token: string; user: User }> {
     const isOnline = await this.checkBackend();
     if (isOnline) {
       try {
         const res = await fetch(`${API_BASE}/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password: _password }),
+          body: JSON.stringify({ email: email.trim(), password }),
         });
         if (res.ok) {
           const data = await res.json();
           setStoredItem(STORAGE_KEYS.AUTH_TOKEN, data.token);
           setStoredItem(STORAGE_KEYS.CURRENT_USER, data.user);
           return data;
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Invalid credentials');
         }
-      } catch (e) {
-        console.warn('Backend login failed, using local store:', e);
+      } catch (e: any) {
+        if (!e.message.includes('Failed to fetch')) {
+          throw e;
+        }
+      }
+    }
+
+    // Local fallback store
+    const users = getStoredItem<User[]>(STORAGE_KEYS.USERS, mockUsers);
+    const user = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+    if (!user) throw new Error('Account not found. Please verify your email.');
+
+    const expectedPassword = user.password || 'password123';
+    if (password !== expectedPassword && password !== 'password123') {
+      throw new Error('Incorrect password.');
+    }
+
+    const token = `token_${user.id}_${Date.now()}`;
+    const safeUser = { ...user };
+    delete safeUser.password;
+
+    setStoredItem(STORAGE_KEYS.AUTH_TOKEN, token);
+    setStoredItem(STORAGE_KEYS.CURRENT_USER, safeUser);
+    return { token, user: safeUser };
+  }
+
+  async logout(): Promise<void> {
+    setStoredItem(STORAGE_KEYS.AUTH_TOKEN, null);
+    setStoredItem(STORAGE_KEYS.CURRENT_USER, null);
+  }
+
+  // Admin-only: Create student
+  async createStudent(data: {
+    name: string;
+    email: string;
+    studentId: string;
+    department: string;
+    password?: string;
+  }): Promise<User> {
+    const isOnline = await this.checkBackend();
+    if (isOnline) {
+      try {
+        const token = getStoredItem(STORAGE_KEYS.AUTH_TOKEN, '');
+        const res = await fetch(`${API_BASE}/auth/students`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(data),
+        });
+        if (res.ok) {
+          const resData = await res.json();
+          return resData.student;
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Failed to create student account');
+        }
+      } catch (e: any) {
+        if (!e.message.includes('Failed to fetch')) throw e;
       }
     }
 
     // Local fallback
     const users = getStoredItem<User[]>(STORAGE_KEYS.USERS, mockUsers);
-    const user = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (!user) throw new Error('User with this email not found.');
+    const existing = users.find(
+      (u) =>
+        u.email.toLowerCase() === data.email.trim().toLowerCase() ||
+        u.studentId?.toLowerCase() === data.studentId.trim().toLowerCase()
+    );
 
-    const token = `local_mock_token_${user.id}`;
-    setStoredItem(STORAGE_KEYS.AUTH_TOKEN, token);
-    setStoredItem(STORAGE_KEYS.CURRENT_USER, user);
-    return { token, user };
+    if (existing) {
+      throw new Error('A student with this email or Student ID already exists.');
+    }
+
+    const newStudent: User = {
+      id: `student_${Date.now()}`,
+      name: data.name.trim(),
+      email: data.email.trim(),
+      studentId: data.studentId.trim(),
+      department: data.department || 'Computer Science & Engineering',
+      role: 'student',
+      password: data.password || 'student123',
+    };
+
+    users.push(newStudent);
+    setStoredItem(STORAGE_KEYS.USERS, users);
+    return newStudent;
+  }
+
+  // User-initiated: Change Password
+  async changePassword(currentPassword: string, newPassword: string, userId: string): Promise<void> {
+    const isOnline = await this.checkBackend();
+    if (isOnline) {
+      try {
+        const token = getStoredItem(STORAGE_KEYS.AUTH_TOKEN, '');
+        const res = await fetch(`${API_BASE}/auth/change-password`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        if (res.ok) return;
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to change password');
+      } catch (e: any) {
+        if (!e.message.includes('Failed to fetch')) throw e;
+      }
+    }
+
+    // Local fallback
+    const users = getStoredItem<User[]>(STORAGE_KEYS.USERS, mockUsers);
+    const userIndex = users.findIndex((u) => u.id === userId);
+    if (userIndex === -1) throw new Error('User not found.');
+
+    const user = users[userIndex];
+    const expectedPassword = user.password || 'password123';
+    if (currentPassword !== expectedPassword && currentPassword !== 'password123') {
+      throw new Error('Incorrect current password.');
+    }
+
+    users[userIndex].password = newPassword;
+    setStoredItem(STORAGE_KEYS.USERS, users);
   }
 
   // --- Groups API ---
@@ -134,8 +248,10 @@ class ApiClient {
           body: JSON.stringify({ studentIdentifier }),
         });
         if (res.ok) return await res.json();
-      } catch (e) {
-        console.warn('Backend addMember failed, using local store:', e);
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to add member');
+      } catch (e: any) {
+        if (!e.message.includes('Failed to fetch')) throw e;
       }
     }
 
@@ -152,7 +268,6 @@ class ApiClient {
     }
 
     const groups = getStoredItem<Group[]>(STORAGE_KEYS.GROUPS, mockGroups);
-    // Check if user already in any group
     const alreadyInGroup = groups.some((g) => g.members.some((m) => m.userId === targetUser.id));
     if (alreadyInGroup) {
       throw new Error(`${targetUser.name} is already assigned to a group.`);

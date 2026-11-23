@@ -2,21 +2,20 @@ import React from 'react';
 import { User } from '../../data/mockUsers';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
-import { Shield, GraduationCap, RotateCcw, Layers } from 'lucide-react';
+import { Shield, GraduationCap, RotateCcw, Layers, LogOut, KeyRound } from 'lucide-react';
 
 export interface HeaderProps {
   currentUser: User | null;
   onResetData: () => void;
-  onToggleRole?: () => void;
-  onSelectUser: (user: User) => void;
-  allUsers: User[];
+  onLogout: () => void;
+  onOpenChangePassword: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   currentUser,
   onResetData,
-  onSelectUser,
-  allUsers,
+  onLogout,
+  onOpenChangePassword,
 }) => {
   return (
     <header className="sticky top-0 z-40 w-full bg-surface/95 backdrop-blur border-b border-border shadow-xs">
@@ -41,55 +40,62 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* User Pill & Quick Switchers */}
+        {/* User Pill & Account Actions */}
         <div className="flex items-center gap-2 sm:gap-3">
           {currentUser && (
-            <div className="hidden md:flex items-center gap-2 bg-muted/70 px-3 py-1.5 rounded-xl border border-border">
-              {currentUser.role === 'admin' ? (
-                <Shield className="w-4 h-4 text-primary" />
-              ) : (
-                <GraduationCap className="w-4 h-4 text-secondary" />
-              )}
-              <div className="text-left">
-                <p className="text-fs-xs font-bold text-slate-800 leading-tight">
-                  {currentUser.name}
-                </p>
-                <p className="text-[10px] text-slate-400 leading-none">
-                  {currentUser.role === 'admin' ? 'Administrator' : `Student (${currentUser.studentId || 'Active'})`}
-                </p>
+            <>
+              <div className="flex items-center gap-2 bg-muted/70 px-3 py-1.5 rounded-xl border border-border">
+                {currentUser.role === 'admin' ? (
+                  <Shield className="w-4 h-4 text-primary" />
+                ) : (
+                  <GraduationCap className="w-4 h-4 text-secondary" />
+                )}
+                <div className="text-left hidden sm:block">
+                  <p className="text-fs-xs font-bold text-slate-800 leading-tight">
+                    {currentUser.name}
+                  </p>
+                  <p className="text-[10px] text-slate-400 leading-none">
+                    {currentUser.role === 'admin' ? 'Administrator' : `ID: ${currentUser.studentId || 'Student'}`}
+                  </p>
+                </div>
+                <Badge variant={currentUser.role === 'admin' ? 'primary' : 'secondary'} size="sm">
+                  {currentUser.role.toUpperCase()}
+                </Badge>
               </div>
-              <Badge variant={currentUser.role === 'admin' ? 'primary' : 'secondary'} size="sm">
-                {currentUser.role.toUpperCase()}
-              </Badge>
-            </div>
-          )}
 
-          {/* Quick profile switch dropdown */}
-          <select
-            value={currentUser?.id || ''}
-            onChange={(e) => {
-              const selected = allUsers.find((u) => u.id === e.target.value);
-              if (selected) onSelectUser(selected);
-            }}
-            aria-label="Switch User Profile"
-            className="text-fs-xs font-semibold px-2.5 py-1.5 rounded-lg border border-border bg-surface text-slate-700 hover:bg-muted cursor-pointer outline-none focus:border-primary"
-          >
-            {allUsers.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name} ({u.role === 'admin' ? 'Prof / Admin' : 'Student'})
-              </option>
-            ))}
-          </select>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onOpenChangePassword}
+                title="Change Password"
+                className="text-slate-600 hover:text-slate-900"
+              >
+                <KeyRound className="w-4 h-4" />
+                <span className="hidden md:inline">Change Password</span>
+              </Button>
+
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onLogout}
+                title="Sign Out"
+                className="text-danger hover:bg-danger/10"
+              >
+                <LogOut className="w-4 h-4" />
+                <span className="hidden md:inline">Sign Out</span>
+              </Button>
+            </>
+          )}
 
           <Button
             variant="ghost"
             size="sm"
             onClick={onResetData}
-            title="Reset Mock Data to Seeds"
-            className="text-slate-500 hover:text-slate-900"
+            title="Reset Mock Data to Initial Seeds"
+            className="text-slate-400 hover:text-slate-700"
           >
             <RotateCcw className="w-4 h-4" />
-            <span className="hidden sm:inline">Reset Data</span>
+            <span className="hidden lg:inline">Reset</span>
           </Button>
         </div>
       </div>

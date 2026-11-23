@@ -156,17 +156,23 @@ npm run dev
 
 ---
 
-## 👥 Seed Accounts & Quick Role Switch
+## 👥 Seed Accounts & Authentication Rules
 
-You can switch roles instantly in the UI header dropdown or user card, or log in manually with:
+1. **Strict Single-Admin & Single-Student Seed:**
+   - **Admin Account:** `prof.sharma@joineazy.edu` | Password: `password123`
+   - **Student Account:** `vivek@joineazy.edu` | Student ID: `STU-2026-001` | Password: `password123`
 
-| Role | Name | Email | Student ID / Track | Password |
+2. **Admin-Only Student Creation:**
+   - Only professors/administrators have permission to register new student accounts via the **Student Directory** tab in the Admin Dashboard.
+   - Upon creation, students receive their Student ID and an initial temporary password.
+
+3. **Student Password Self-Service:**
+   - Logged-in students can update their password at any time via the **Change Password** dialog in the top navigation bar or user profile card.
+
+| Role | Name | Email | Student ID / Track | Default Password |
 | :--- | :--- | :--- | :--- | :--- |
 | **Admin** | Prof. Sharma | `prof.sharma@joineazy.edu` | Faculty / CSE Dept | `password123` |
 | **Student** | Vivek Sharma | `vivek@joineazy.edu` | `STU-2026-001` (Team Leader) | `password123` |
-| **Student** | Ananya Patel | `ananya@joineazy.edu` | `STU-2026-002` (Team Leader) | `password123` |
-| **Student** | Rohan Verma | `rohan@joineazy.edu` | `STU-2026-003` (Member) | `password123` |
-| **Student** | Priya Singh | `priya@joineazy.edu` | `STU-2026-004` (Member) | `password123` |
 
 ---
 

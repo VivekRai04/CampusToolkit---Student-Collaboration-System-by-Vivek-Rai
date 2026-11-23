@@ -5,16 +5,16 @@ import { User } from '../../data/mockUsers';
 export interface LayoutProps {
   currentUser: User | null;
   onResetData: () => void;
-  onSelectUser: (user: User) => void;
-  allUsers: User[];
+  onLogout: () => void;
+  onOpenChangePassword: () => void;
   children: React.ReactNode;
 }
 
 export const Layout: React.FC<LayoutProps> = ({
   currentUser,
   onResetData,
-  onSelectUser,
-  allUsers,
+  onLogout,
+  onOpenChangePassword,
   children,
 }) => {
   return (
@@ -22,8 +22,8 @@ export const Layout: React.FC<LayoutProps> = ({
       <Header
         currentUser={currentUser}
         onResetData={onResetData}
-        onSelectUser={onSelectUser}
-        allUsers={allUsers}
+        onLogout={onLogout}
+        onOpenChangePassword={onOpenChangePassword}
       />
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {children}

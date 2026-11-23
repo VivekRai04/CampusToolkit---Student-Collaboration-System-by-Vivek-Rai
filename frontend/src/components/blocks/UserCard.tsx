@@ -3,15 +3,14 @@ import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { User } from '../../data/mockUsers';
-import { UserCheck, Shield, GraduationCap, RefreshCw } from 'lucide-react';
+import { Shield, GraduationCap, KeyRound } from 'lucide-react';
 
 export interface UserCardProps {
   user: User;
-  onSwitchUser?: (user: User) => void;
-  allUsers?: User[];
+  onOpenChangePassword?: () => void;
 }
 
-export const UserCard: React.FC<UserCardProps> = ({ user, onSwitchUser, allUsers = [] }) => {
+export const UserCard: React.FC<UserCardProps> = ({ user, onOpenChangePassword }) => {
   const isAdmin = user.role === 'admin';
 
   return (
@@ -29,32 +28,21 @@ export const UserCard: React.FC<UserCardProps> = ({ user, onSwitchUser, allUsers
               </Badge>
             </div>
             <p className="text-fs-xs text-slate-500 mt-0.5">
-              {user.email} {user.studentId && `• ID: ${user.studentId}`} • {user.department}
+              {user.email} {user.studentId && `• Student ID: ${user.studentId}`} • {user.department}
             </p>
           </div>
         </div>
 
-        {onSwitchUser && allUsers.length > 0 && (
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1">
-              <RefreshCw className="w-3 h-3" /> Quick Switch:
-            </span>
-            {allUsers.map((u) => {
-              const active = u.id === user.id;
-              return (
-                <Button
-                  key={u.id}
-                  variant={active ? 'primary' : 'outline'}
-                  size="sm"
-                  onClick={() => onSwitchUser(u)}
-                  className="text-xs"
-                >
-                  <UserCheck className="w-3 h-3" />
-                  {u.name.split(' ')[0]} ({u.role === 'admin' ? 'Prof' : 'Student'})
-                </Button>
-              );
-            })}
-          </div>
+        {onOpenChangePassword && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onOpenChangePassword}
+            className="text-xs"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            Change Password
+          </Button>
         )}
       </div>
     </Card>

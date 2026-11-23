@@ -1,60 +1,75 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { User, mockUsers } from '../data/mockUsers';
 import { api, resetToSeedData } from '../utils/api';
-import { getStoredItem, setStoredItem, STORAGE_KEYS } from '../utils/storage';
+import { getStoredItem, STORAGE_KEYS } from '../utils/storage';
+import { CreateStudentFormData } from '../schemas/auth.schema';
 
 export function useAuth() {
   const [currentUser, setCurrentUser] = useState<User | null>(() =>
-    getStoredItem<User | null>(STORAGE_KEYS.CURRENT_USER, mockUsers[1]) // Default to Vivek
+    getStoredItem<User | null>(STORAGE_KEYS.CURRENT_USER, null)
   );
   const [allUsers, setAllUsers] = useState<User[]>(() =>
     getStoredItem<User[]>(STORAGE_KEYS.USERS, mockUsers)
   );
-  const [token, setToken] = useState<string | null>(() =>
-    getStoredItem<string | null>(STORAGE_KEYS.AUTH_TOKEN, 'demo_token')
-  );
   const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    // Keep allUsers synced from local storage or mock
-    const storedUsers = getStoredItem<User[]>(STORAGE_KEYS.USERS, mockUsers);
-    setAllUsers(storedUsers);
-  }, []);
+  const [error, setError] = useState<string | null>(null);
 
   const login = useCallback(async (email: string, password: string) => {
     setIsLoading(true);
+    setError(null);
     try {
       const res = await api.login(email, password);
       setCurrentUser(res.user);
-      setToken(res.token);
       return res;
+    } catch (err: any) {
+      setError(err.message || 'Login failed');
+      throw err;
     } finally {
       setIsLoading(false);
     }
   }, []);
 
-  const switchUser = useCallback((user: User) => {
-    setCurrentUser(user);
-    setStoredItem(STORAGE_KEYS.CURRENT_USER, user);
-    setStoredItem(STORAGE_KEYS.AUTH_TOKEN, `token_${user.id}`);
-    setToken(`token_${user.id}`);
+  const logout = useCallback(async () => {
+    await api.logout();
+    setCurrentUser(null);
   }, []);
 
+  const createStudent = useCallback(async (data: CreateStudentFormData) => {
+    setIsLoading(true);
+    try {
+      const newStudent = await api.createStudent(data);
+      const updatedUsers = getStoredItem<User[]>(STORAGE_KEYS.USERS, mockUsers);
+      setAllUsers(updatedUsers);
+      return newStudent;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    if (!currentUser) throw new Error('Must be logged in to change password');
+    setIsLoading(true);
+    try {
+      await api.changePassword(currentPassword, newPassword, currentUser.id);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentUser]);
+
   const resetAllData = useCallback(() => {
-    const data = resetToSeedData();
-    setAllUsers(data.users);
-    setCurrentUser(data.users[1]);
-    setToken('demo_token');
+    resetToSeedData();
     window.location.reload();
   }, []);
 
   return {
     currentUser,
     allUsers,
-    token,
     isLoading,
+    error,
     login,
-    switchUser,
+    logout,
+    createStudent,
+    changePassword,
     resetAllData,
     isAdmin: currentUser?.role === 'admin',
     isStudent: currentUser?.role === 'student',

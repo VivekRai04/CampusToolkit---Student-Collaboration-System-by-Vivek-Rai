@@ -9,19 +9,28 @@ import { StudentDashboardSection } from '../components/sections/StudentDashboard
 import { AdminDashboardSection } from '../components/sections/AdminDashboardSection';
 import { UserCard } from '../components/blocks/UserCard';
 import { Modal } from '../components/ui/Modal';
+import { Card } from '../components/ui/Card';
+import { LoginForm } from '../forms/LoginForm';
 import { CreateGroupForm } from '../forms/CreateGroupForm';
 import { InviteMemberForm } from '../forms/InviteMemberForm';
 import { CreateAssignmentForm } from '../forms/CreateAssignmentForm';
+import { CreateStudentForm } from '../forms/CreateStudentForm';
+import { ChangePasswordForm } from '../forms/ChangePasswordForm';
 import { PageLoader } from '../components/shared/PageLoader';
 import { Group } from '../data/mockGroups';
 import { CreateGroupFormData, InviteMemberFormData } from '../schemas/group.schema';
 import { CreateAssignmentFormData } from '../schemas/assignment.schema';
+import { CreateStudentFormData, ChangePasswordFormData, LoginFormData } from '../schemas/auth.schema';
+import { Layers } from 'lucide-react';
 
 export const App: React.FC = () => {
   const {
     currentUser,
     allUsers,
-    switchUser,
+    login,
+    logout,
+    createStudent,
+    changePassword,
     resetAllData,
     isAdmin,
     isLoading: isAuthLoading,
@@ -46,10 +55,12 @@ export const App: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
 
-  // Modal Dialogs State
+  // Modals state
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
   const [inviteGroupTarget, setInviteGroupTarget] = useState<Group | null>(null);
   const [isCreateAssignmentOpen, setIsCreateAssignmentOpen] = useState(false);
+  const [isCreateStudentOpen, setIsCreateStudentOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isSubmittingForm, setIsSubmittingForm] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
@@ -58,7 +69,11 @@ export const App: React.FC = () => {
     setTimeout(() => setActionNotice(null), 4000);
   };
 
-  // Handle Form Submissions
+  const handleLoginSubmit = async (data: LoginFormData) => {
+    await login(data.email, data.password);
+    showNotification('Welcome back! Successfully signed in.');
+  };
+
   const handleCreateGroupSubmit = async (data: CreateGroupFormData) => {
     setIsSubmittingForm(true);
     try {
@@ -108,16 +123,67 @@ export const App: React.FC = () => {
     }
   };
 
-  if (isAuthLoading || !currentUser) {
+  const handleCreateStudentSubmit = async (data: CreateStudentFormData) => {
+    setIsSubmittingForm(true);
+    try {
+      const newStudent = await createStudent(data);
+      setIsCreateStudentOpen(false);
+      showNotification(`Student account for ${newStudent.name} created!`);
+    } catch (err: any) {
+      alert(err.message || 'Error creating student account');
+    } finally {
+      setIsSubmittingForm(false);
+    }
+  };
+
+  const handleChangePasswordSubmit = async (data: ChangePasswordFormData) => {
+    setIsSubmittingForm(true);
+    try {
+      await changePassword(data.currentPassword, data.newPassword);
+      setIsChangePasswordOpen(false);
+      showNotification('Your password has been changed successfully!');
+    } catch (err: any) {
+      alert(err.message || 'Failed to change password');
+    } finally {
+      setIsSubmittingForm(false);
+    }
+  };
+
+  if (isAuthLoading) {
     return <PageLoader />;
+  }
+
+  // If user is not logged in, show dedicated Login View
+  if (!currentUser) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+        <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
+          <div className="w-12 h-12 rounded-2xl bg-primary text-white mx-auto flex items-center justify-center font-black shadow-md mb-3">
+            <Layers className="w-7 h-7" />
+          </div>
+          <h2 className="text-fs-3xl font-black text-slate-900 tracking-tight">
+            Joineazy Portal
+          </h2>
+          <p className="mt-1 text-fs-sm text-slate-500">
+            Sign in to access your course milestones and group deliverables
+          </p>
+        </div>
+
+        <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+          <Card className="shadow-lg border-border">
+            <LoginForm onSubmit={handleLoginSubmit} isLoading={isAuthLoading} />
+          </Card>
+        </div>
+      </div>
+    );
   }
 
   return (
     <Layout
       currentUser={currentUser}
       onResetData={resetAllData}
-      onSelectUser={switchUser}
-      allUsers={allUsers}
+      onLogout={logout}
+      onOpenChangePassword={() => setIsChangePasswordOpen(true)}
     >
       {/* Toast Notification Banner */}
       {actionNotice && (
@@ -132,12 +198,11 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* Top Profile Card with Quick Identity Switch */}
+      {/* Top Profile Card */}
       <div className="mb-6">
         <UserCard
           user={currentUser}
-          onSwitchUser={switchUser}
-          allUsers={allUsers}
+          onOpenChangePassword={() => setIsChangePasswordOpen(true)}
         />
       </div>
 
@@ -165,8 +230,10 @@ export const App: React.FC = () => {
           groups={groups}
           assignments={assignments}
           submissions={submissions}
+          allUsers={allUsers}
           onOpenCreateAssignmentModal={() => setIsCreateAssignmentOpen(true)}
           onOpenInviteMemberModal={(g) => setInviteGroupTarget(g)}
+          onOpenCreateStudentModal={() => setIsCreateStudentOpen(true)}
           filterTab={activeTab === 'dashboard' ? 'all' : activeTab}
         />
       ) : (
@@ -186,6 +253,35 @@ export const App: React.FC = () => {
           filterTab={activeTab === 'dashboard' ? 'all' : activeTab === 'groups' ? 'groups' : 'assignments'}
         />
       )}
+
+      {/* Modal: Change Password */}
+      <Modal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+        title="Change Password"
+        description="Update your account credentials"
+      >
+        <ChangePasswordForm
+          onSubmit={handleChangePasswordSubmit}
+          onCancel={() => setIsChangePasswordOpen(false)}
+          isLoading={isSubmittingForm}
+        />
+      </Modal>
+
+      {/* Modal: Create Student Account (Admin only) */}
+      <Modal
+        isOpen={isCreateStudentOpen}
+        onClose={() => setIsCreateStudentOpen(false)}
+        title="Register New Student Account"
+        description="Only Administrators can create student accounts. Provide their academic details and initial password."
+        maxWidth="lg"
+      >
+        <CreateStudentForm
+          onSubmit={handleCreateStudentSubmit}
+          onCancel={() => setIsCreateStudentOpen(false)}
+          isLoading={isSubmittingForm}
+        />
+      </Modal>
 
       {/* Modal: Create Group */}
       <Modal
