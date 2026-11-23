@@ -24,6 +24,14 @@ export const changePasswordSchema = z
     path: ['confirmPassword'],
   });
 
+export const editProfileSchema = z.object({
+  name: z
+    .string()
+    .min(2, 'Full name must be at least 2 characters')
+    .max(60, 'Full name must be less than 60 characters'),
+});
+
 export type LoginFormData = z.infer<typeof loginSchema>;
 export type CreateStudentFormData = z.infer<typeof createStudentSchema>;
 export type ChangePasswordFormData = z.infer<typeof changePasswordSchema>;
+export type EditProfileFormData = z.infer<typeof editProfileSchema>;

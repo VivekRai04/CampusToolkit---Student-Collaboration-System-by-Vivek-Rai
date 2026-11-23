@@ -7,6 +7,7 @@ export interface LayoutProps {
   onResetData: () => void;
   onLogout: () => void;
   onOpenChangePassword: () => void;
+  onOpenEditProfile: () => void;
   children: React.ReactNode;
 }
 
@@ -15,6 +16,7 @@ export const Layout: React.FC<LayoutProps> = ({
   onResetData,
   onLogout,
   onOpenChangePassword,
+  onOpenEditProfile,
   children,
 }) => {
   return (
@@ -24,6 +26,7 @@ export const Layout: React.FC<LayoutProps> = ({
         onResetData={onResetData}
         onLogout={onLogout}
         onOpenChangePassword={onOpenChangePassword}
+        onOpenEditProfile={onOpenEditProfile}
       />
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {children}

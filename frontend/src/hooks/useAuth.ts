@@ -56,6 +56,20 @@ export function useAuth() {
     }
   }, [currentUser]);
 
+  const updateProfile = useCallback(async (name: string) => {
+    if (!currentUser) throw new Error('Must be logged in to update profile');
+    setIsLoading(true);
+    try {
+      const updated = await api.updateProfile(name, currentUser);
+      setCurrentUser(updated);
+      const updatedUsers = getStoredItem<User[]>(STORAGE_KEYS.USERS, mockUsers);
+      setAllUsers(updatedUsers);
+      return updated;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentUser]);
+
   const resetAllData = useCallback(() => {
     resetToSeedData();
     window.location.reload();
@@ -70,6 +84,7 @@ export function useAuth() {
     logout,
     createStudent,
     changePassword,
+    updateProfile,
     resetAllData,
     isAdmin: currentUser?.role === 'admin',
     isStudent: currentUser?.role === 'student',

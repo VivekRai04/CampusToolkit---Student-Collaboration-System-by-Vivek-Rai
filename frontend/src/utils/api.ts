@@ -79,6 +79,81 @@ class ApiClient {
     setStoredItem(STORAGE_KEYS.CURRENT_USER, null);
   }
 
+  // Update profile name (for student or admin)
+  async updateProfile(name: string, currentUser: User): Promise<User> {
+    const isOnline = await this.checkBackend();
+    if (isOnline) {
+      try {
+        const token = getStoredItem(STORAGE_KEYS.AUTH_TOKEN, '');
+        const res = await fetch(`${API_BASE}/auth/profile`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ name: name.trim() }),
+        });
+        if (res.ok) {
+          const resData = await res.json();
+          setStoredItem(STORAGE_KEYS.CURRENT_USER, resData.user);
+          return resData.user;
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Failed to update profile name');
+        }
+      } catch (e: any) {
+        if (!e.message.includes('Failed to fetch')) throw e;
+      }
+    }
+
+    // Local fallback
+    const users = getStoredItem<User[]>(STORAGE_KEYS.USERS, mockUsers);
+    const userIndex = users.findIndex((u) => u.id === currentUser.id);
+    if (userIndex === -1) throw new Error('User not found.');
+
+    const updatedUser = {
+      ...users[userIndex],
+      name: name.trim(),
+    };
+    users[userIndex] = updatedUser;
+    setStoredItem(STORAGE_KEYS.USERS, users);
+    setStoredItem(STORAGE_KEYS.CURRENT_USER, updatedUser);
+
+    // Also update group membership rosters
+    const groups = getStoredItem<Group[]>(STORAGE_KEYS.GROUPS, mockGroups);
+    let groupChanged = false;
+    groups.forEach((g) => {
+      if (g.createdBy === currentUser.id) {
+        g.creatorName = name.trim();
+        groupChanged = true;
+      }
+      g.members.forEach((m) => {
+        if (m.userId === currentUser.id) {
+          m.name = name.trim();
+          groupChanged = true;
+        }
+      });
+    });
+    if (groupChanged) {
+      setStoredItem(STORAGE_KEYS.GROUPS, groups);
+    }
+
+    // Also update submission confirmations
+    const submissions = getStoredItem<Submission[]>(STORAGE_KEYS.SUBMISSIONS, mockSubmissions);
+    let subChanged = false;
+    submissions.forEach((s) => {
+      if (s.submittedBy === currentUser.id) {
+        s.submittedByName = name.trim();
+        subChanged = true;
+      }
+    });
+    if (subChanged) {
+      setStoredItem(STORAGE_KEYS.SUBMISSIONS, submissions);
+    }
+
+    return updatedUser;
+  }
+
   // Admin-only: Create student
   async createStudent(data: {
     name: string;

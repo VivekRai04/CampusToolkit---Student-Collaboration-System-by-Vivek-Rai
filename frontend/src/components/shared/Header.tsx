@@ -9,6 +9,7 @@ export interface HeaderProps {
   onResetData: () => void;
   onLogout: () => void;
   onOpenChangePassword: () => void;
+  onOpenEditProfile: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -16,6 +17,7 @@ export const Header: React.FC<HeaderProps> = ({
   onResetData,
   onLogout,
   onOpenChangePassword,
+  onOpenEditProfile,
 }) => {
   return (
     <header className="sticky top-0 z-40 w-full bg-surface/95 backdrop-blur border-b border-border shadow-xs">
@@ -62,6 +64,16 @@ export const Header: React.FC<HeaderProps> = ({
                   {currentUser.role.toUpperCase()}
                 </Badge>
               </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onOpenEditProfile}
+                title="Edit Full Name"
+                className="text-slate-600 hover:text-slate-900"
+              >
+                <span className="inline">Edit Name</span>
+              </Button>
 
               <Button
                 variant="outline"

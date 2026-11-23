@@ -16,11 +16,17 @@ import { InviteMemberForm } from '../forms/InviteMemberForm';
 import { CreateAssignmentForm } from '../forms/CreateAssignmentForm';
 import { CreateStudentForm } from '../forms/CreateStudentForm';
 import { ChangePasswordForm } from '../forms/ChangePasswordForm';
+import { EditProfileForm } from '../forms/EditProfileForm';
 import { PageLoader } from '../components/shared/PageLoader';
 import { Group } from '../data/mockGroups';
 import { CreateGroupFormData, InviteMemberFormData } from '../schemas/group.schema';
 import { CreateAssignmentFormData } from '../schemas/assignment.schema';
-import { CreateStudentFormData, ChangePasswordFormData, LoginFormData } from '../schemas/auth.schema';
+import {
+  CreateStudentFormData,
+  ChangePasswordFormData,
+  EditProfileFormData,
+  LoginFormData,
+} from '../schemas/auth.schema';
 import { Layers } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -31,6 +37,7 @@ export const App: React.FC = () => {
     logout,
     createStudent,
     changePassword,
+    updateProfile,
     resetAllData,
     isAdmin,
     isLoading: isAuthLoading,
@@ -61,6 +68,7 @@ export const App: React.FC = () => {
   const [isCreateAssignmentOpen, setIsCreateAssignmentOpen] = useState(false);
   const [isCreateStudentOpen, setIsCreateStudentOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [isSubmittingForm, setIsSubmittingForm] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
@@ -149,6 +157,19 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleEditProfileSubmit = async (data: EditProfileFormData) => {
+    setIsSubmittingForm(true);
+    try {
+      const updated = await updateProfile(data.name);
+      setIsEditProfileOpen(false);
+      showNotification(`Profile name updated to "${updated.name}"!`);
+    } catch (err: any) {
+      alert(err.message || 'Failed to update profile name');
+    } finally {
+      setIsSubmittingForm(false);
+    }
+  };
+
   if (isAuthLoading) {
     return <PageLoader />;
   }
@@ -184,6 +205,7 @@ export const App: React.FC = () => {
       onResetData={resetAllData}
       onLogout={logout}
       onOpenChangePassword={() => setIsChangePasswordOpen(true)}
+      onOpenEditProfile={() => setIsEditProfileOpen(true)}
     >
       {/* Toast Notification Banner */}
       {actionNotice && (
@@ -203,6 +225,7 @@ export const App: React.FC = () => {
         <UserCard
           user={currentUser}
           onOpenChangePassword={() => setIsChangePasswordOpen(true)}
+          onOpenEditProfile={() => setIsEditProfileOpen(true)}
         />
       </div>
 
@@ -264,6 +287,22 @@ export const App: React.FC = () => {
         <ChangePasswordForm
           onSubmit={handleChangePasswordSubmit}
           onCancel={() => setIsChangePasswordOpen(false)}
+          isLoading={isSubmittingForm}
+        />
+      </Modal>
+
+      {/* Modal: Edit Name / Profile */}
+      <Modal
+        isOpen={isEditProfileOpen}
+        onClose={() => setIsEditProfileOpen(false)}
+        title="Edit Profile Name"
+        description="Update your display name across the academic portal"
+      >
+        <EditProfileForm
+          currentName={currentUser.name}
+          role={currentUser.role}
+          onSubmit={handleEditProfileSubmit}
+          onCancel={() => setIsEditProfileOpen(false)}
           isLoading={isSubmittingForm}
         />
       </Modal>

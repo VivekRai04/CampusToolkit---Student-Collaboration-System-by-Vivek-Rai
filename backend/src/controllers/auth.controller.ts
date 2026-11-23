@@ -81,6 +81,39 @@ export async function createStudent(req: AuthenticatedRequest, res: Response): P
   }
 }
 
+// User-initiated: Update Profile Name
+export async function updateProfile(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const { name } = req.body;
+  const user = req.user!;
+
+  if (!name || typeof name !== 'string' || name.trim().length < 2) {
+    res.status(400).json({ error: 'Name must be at least 2 characters.' });
+    return;
+  }
+
+  try {
+    const result = await query(
+      `UPDATE users
+       SET name = $1
+       WHERE id = $2
+       RETURNING id, name, email, role, student_id AS "studentId", department`,
+      [name.trim(), user.id]
+    );
+
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: 'User not found.' });
+      return;
+    }
+
+    res.json({
+      message: 'Profile updated successfully.',
+      user: result.rows[0],
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: 'Error updating profile', details: err.message });
+  }
+}
+
 // User-initiated: Change Password
 export async function changePassword(req: AuthenticatedRequest, res: Response): Promise<void> {
   const { currentPassword, newPassword } = req.body;

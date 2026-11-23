@@ -3,6 +3,7 @@ import {
   login,
   createStudent,
   changePassword,
+  updateProfile,
   getMe,
   getAllUsers,
 } from '../controllers/auth.controller.js';
@@ -12,6 +13,7 @@ const router = Router();
 
 router.post('/login', login);
 router.post('/students', verifyToken, requireRole('admin'), createStudent);
+router.put('/profile', verifyToken, updateProfile);
 router.post('/change-password', verifyToken, changePassword);
 router.get('/me', verifyToken, getMe);
 router.get('/users', verifyToken, getAllUsers);

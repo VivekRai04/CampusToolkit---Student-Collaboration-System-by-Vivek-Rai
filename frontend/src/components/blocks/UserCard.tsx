@@ -3,14 +3,19 @@ import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { User } from '../../data/mockUsers';
-import { Shield, GraduationCap, KeyRound } from 'lucide-react';
+import { Shield, GraduationCap, KeyRound, Edit3 } from 'lucide-react';
 
 export interface UserCardProps {
   user: User;
   onOpenChangePassword?: () => void;
+  onOpenEditProfile?: () => void;
 }
 
-export const UserCard: React.FC<UserCardProps> = ({ user, onOpenChangePassword }) => {
+export const UserCard: React.FC<UserCardProps> = ({
+  user,
+  onOpenChangePassword,
+  onOpenEditProfile,
+}) => {
   const isAdmin = user.role === 'admin';
 
   return (
@@ -33,17 +38,31 @@ export const UserCard: React.FC<UserCardProps> = ({ user, onOpenChangePassword }
           </div>
         </div>
 
-        {onOpenChangePassword && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onOpenChangePassword}
-            className="text-xs"
-          >
-            <KeyRound className="w-3.5 h-3.5" />
-            Change Password
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {onOpenEditProfile && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onOpenEditProfile}
+              className="text-xs"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              Edit Name
+            </Button>
+          )}
+
+          {onOpenChangePassword && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onOpenChangePassword}
+              className="text-xs"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              Change Password
+            </Button>
+          )}
+        </div>
       </div>
     </Card>
   );
