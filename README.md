@@ -207,3 +207,22 @@ You can switch roles instantly in the UI header dropdown or user card, or log in
 | `POST` | `/api/submissions/confirm` | Student/Admin | Two-step OneDrive submission confirmation |
 | `GET` | `/api/submissions/analytics` | Admin | Aggregated submission analytics |
 | `GET` | `/api/health` | Public | Healthcheck and database status |
+
+
+---
+
+## 💡 Key Design & Deployment Decisions
+
+1. **Decoupled External Storage (OneDrive) + Relational Audit Trail:**
+   - Instead of streaming heavy assignment files through the API server, assignments leverage shared OneDrive folders.
+   - The two-step verification mechanism ensures academic accountability: the student explicitly checks off upload confirmation, and the system records the student identity, group identity, and ISO timestamp.
+   - Database constraint `UNIQUE (assignment_id, group_id)` guarantees one active record per group while allowing re-submissions or updates.
+
+2. **Dual-Mode Frontend API Architecture:**
+   - The frontend's `api.ts` checks backend health on startup.
+   - When connected to the Express + PostgreSQL backend, requests execute full CRUD over REST with Bearer JWTs.
+   - If the backend is unreachable or during zero-dependency standalone evaluations, it falls back seamlessly to LocalStorage with reactive seed data, ensuring reviewers can evaluate the UI and business workflows without setup friction.
+
+3. **Multi-Stage Containerization:**
+   - Both backend and frontend Dockerfiles employ multi-stage builds (`node:alpine` for build, minimal runtime runner / `nginx:alpine` for production).
+   - PostgreSQL runs as an isolated service with auto-initialization scripts in `/docker-entrypoint-initdb.d` and persistent volume mounts.
