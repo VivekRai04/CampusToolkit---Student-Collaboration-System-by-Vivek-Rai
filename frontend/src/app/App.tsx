@@ -200,7 +200,11 @@ export const App: React.FC = () => {
 
         <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
           <Card className="shadow-lg border-border">
-            <LoginForm onSubmit={handleLoginSubmit} isLoading={isAuthLoading} />
+            <LoginForm
+              onSubmit={handleLoginSubmit}
+              isLoading={isAuthLoading}
+              availableUsers={allUsers}
+            />
           </Card>
         </div>
       </div>

@@ -4,15 +4,23 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, LoginFormData } from '../schemas/auth.schema';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
+import { User, mockUsers } from '../data/mockUsers';
+import { getStoredItem, STORAGE_KEYS } from '../utils/storage';
 import { LogIn, Shield, GraduationCap } from 'lucide-react';
 
 export interface LoginFormProps {
   onSubmit: (data: LoginFormData) => Promise<void>;
   isLoading?: boolean;
+  availableUsers?: User[];
 }
 
-export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, isLoading }) => {
+export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, isLoading, availableUsers }) => {
   const [formError, setFormError] = useState<string | null>(null);
+
+  // Read live users from storage or props to always show current names & new students
+  const usersList = availableUsers && availableUsers.length > 0
+    ? availableUsers
+    : getStoredItem<User[]>(STORAGE_KEYS.USERS, mockUsers);
 
   const {
     register,
@@ -36,9 +44,9 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, isLoading }) => 
     }
   };
 
-  const fillCredentials = (email: string) => {
-    setValue('email', email);
-    setValue('password', 'password123');
+  const fillCredentials = (user: User) => {
+    setValue('email', user.email);
+    setValue('password', user.password || 'password123');
     setFormError(null);
   };
 
@@ -76,36 +84,48 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, isLoading }) => 
       {/* Preset account helper pills */}
       <div className="mt-6 pt-5 border-t border-border">
         <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5 text-center">
-          Available Authorized Accounts
+          Available Authorized Accounts (Click to Fill)
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-fs-xs">
-          <button
-            type="button"
-            onClick={() => fillCredentials('prof.sharma@joineazy.edu')}
-            className="p-3 rounded-xl border border-border bg-slate-50/70 hover:bg-slate-100/80 text-left transition-colors flex items-center gap-2.5 cursor-pointer"
-          >
-            <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
-              <Shield className="w-4 h-4" />
-            </div>
-            <div className="overflow-hidden">
-              <p className="font-bold text-slate-800 truncate">Prof. Sharma</p>
-              <p className="text-[11px] text-slate-500">Administrator</p>
-            </div>
-          </button>
+        <div className="flex flex-col gap-2 text-fs-xs">
+          {usersList.map((u) => {
+            const isAdmin = u.role === 'admin';
+            return (
+              <button
+                key={u.id}
+                type="button"
+                onClick={() => fillCredentials(u)}
+                className="p-3 rounded-xl border border-border bg-slate-50/70 hover:bg-slate-100/90 text-left transition-colors flex items-center justify-between gap-3 cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5 overflow-hidden">
+                  <div
+                    className={`p-2 rounded-lg shrink-0 ${
+                      isAdmin
+                        ? 'bg-primary/10 text-primary'
+                        : 'bg-secondary/10 text-secondary'
+                    }`}
+                  >
+                    {isAdmin ? <Shield className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
+                  </div>
+                  <div className="overflow-hidden">
+                    <p className="font-bold text-slate-800 truncate">{u.name}</p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {u.email} {u.studentId && `• ${u.studentId}`}
+                    </p>
+                  </div>
+                </div>
 
-          <button
-            type="button"
-            onClick={() => fillCredentials('vivek@joineazy.edu')}
-            className="p-3 rounded-xl border border-border bg-slate-50/70 hover:bg-slate-100/80 text-left transition-colors flex items-center gap-2.5 cursor-pointer"
-          >
-            <div className="p-2 rounded-lg bg-secondary/10 text-secondary shrink-0">
-              <GraduationCap className="w-4 h-4" />
-            </div>
-            <div className="overflow-hidden">
-              <p className="font-bold text-slate-800 truncate">Vivek Sharma</p>
-              <p className="text-[11px] text-slate-500">Student (STU-2026-001)</p>
-            </div>
-          </button>
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${
+                    isAdmin
+                      ? 'bg-primary/10 text-primary'
+                      : 'bg-secondary/10 text-secondary'
+                  }`}
+                >
+                  {isAdmin ? 'Admin' : 'Student'}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
