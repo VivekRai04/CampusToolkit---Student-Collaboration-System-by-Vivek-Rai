@@ -5,8 +5,8 @@
 
 INSERT INTO users (id, name, email, password_hash, role, student_id, department)
 VALUES
-    ('a0000000-0000-0000-0000-000000000001', 'Prof. Sharma', 'prof.sharma@joineazy.edu', '$2a$10$yS9eX5E3c0UZZqU1V1fW1eZ9pU6XJk0bJdJ4X3K9H5w7E6p8m1n0q', 'admin', NULL, 'Computer Science & Engineering'),
-    ('b0000000-0000-0000-0000-000000000001', 'Vivek Sharma', 'vivek@joineazy.edu', '$2a$10$yS9eX5E3c0UZZqU1V1fW1eZ9pU6XJk0bJdJ4X3K9H5w7E6p8m1n0q', 'student', 'STU-2026-001', 'Computer Science & Engineering')
+    ('a0000000-0000-0000-0000-000000000001', 'Prof. Rai', 'prof.rai@joineazy.edu', '$2a$10$yS9eX5E3c0UZZqU1V1fW1eZ9pU6XJk0bJdJ4X3K9H5w7E6p8m1n0q', 'admin', NULL, 'Computer Science & Engineering'),
+    ('b0000000-0000-0000-0000-000000000001', 'Vivek Rai', 'vivek.rai@joineazy.edu', '$2a$10$yS9eX5E3c0UZZqU1V1fW1eZ9pU6XJk0bJdJ4X3K9H5w7E6p8m1n0q', 'student', 'STU-2026-001', 'Computer Science & Engineering')
 ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
     email = EXCLUDED.email,
@@ -15,7 +15,7 @@ ON CONFLICT (id) DO UPDATE SET
     student_id = EXCLUDED.student_id,
     department = EXCLUDED.department;
 
--- Seed Groups (Single group for Vivek)
+-- Seed Groups (Single group for Vivek Rai)
 INSERT INTO groups (id, name, created_by, created_at)
 VALUES
     ('c0000000-0000-0000-0000-000000000001', 'CodeCraft Innovators', 'b0000000-0000-0000-0000-000000000001', NOW() - INTERVAL '4 days')
@@ -35,7 +35,7 @@ VALUES
     ('d0000000-0000-0000-0000-000000000003', 'Capstone Sprint: Advanced Authentication & Security Audit', 'Specialized security review and token refresh audit for capstone groups.', NOW() + INTERVAL '10 days', 'https://onedrive.live.com/view.aspx?cid=joineazy-demo-folder-3', 'a0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', NOW() - INTERVAL '1 days')
 ON CONFLICT (id) DO NOTHING;
 
--- Seed Submission: CodeCraft Innovators submitted Milestone 1 confirmed by Vivek
+-- Seed Submission: CodeCraft Innovators submitted Milestone 1 confirmed by Vivek Rai
 INSERT INTO submissions (id, assignment_id, group_id, submitted_by, confirmed_at, onedrive_verified, notes)
 VALUES
     ('e0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', NOW() - INTERVAL '1 days', true, 'Full architecture PDF uploaded to shared OneDrive folder.')

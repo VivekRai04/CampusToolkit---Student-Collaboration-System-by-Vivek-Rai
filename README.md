@@ -159,8 +159,8 @@ npm run dev
 ## 👥 Seed Accounts & Authentication Rules
 
 1. **Strict Single-Admin & Single-Student Seed:**
-   - **Admin Account:** `prof.sharma@joineazy.edu` | Password: `password123`
-   - **Student Account:** `vivek@joineazy.edu` | Student ID: `STU-2026-001` | Password: `password123`
+   - **Admin Account:** `prof.rai@joineazy.edu` | Password: `password123`
+   - **Student Account:** `vivek.rai@joineazy.edu` | Student ID: `STU-2026-001` | Password: `password123`
 
 2. **Admin-Only Student Creation:**
    - Only professors/administrators have permission to register new student accounts via the **Student Directory** tab in the Admin Dashboard.
@@ -171,8 +171,8 @@ npm run dev
 
 | Role | Name | Email | Student ID / Track | Default Password |
 | :--- | :--- | :--- | :--- | :--- |
-| **Admin** | Prof. Sharma | `prof.sharma@joineazy.edu` | Faculty / CSE Dept | `password123` |
-| **Student** | Vivek Sharma | `vivek@joineazy.edu` | `STU-2026-001` (Team Leader) | `password123` |
+| **Admin** | Prof. Rai | `prof.rai@joineazy.edu` | Faculty / CSE Dept | `password123` |
+| **Student** | Vivek Rai | `vivek.rai@joineazy.edu` | `STU-2026-001` (Team Leader) | `password123` |
 
 ---
 

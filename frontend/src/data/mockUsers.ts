@@ -13,16 +13,16 @@ export interface User {
 export const mockUsers: User[] = [
   {
     id: 'a0000000-0000-0000-0000-000000000001',
-    name: 'Prof. Sharma',
-    email: 'prof.sharma@joineazy.edu',
+    name: 'Prof. Rai',
+    email: 'prof.rai@joineazy.edu',
     password: 'password123',
     role: 'admin',
     department: 'Computer Science & Engineering',
   },
   {
     id: 'b0000000-0000-0000-0000-000000000001',
-    name: 'Vivek Sharma',
-    email: 'vivek@joineazy.edu',
+    name: 'Vivek Rai',
+    email: 'vivek.rai@joineazy.edu',
     password: 'password123',
     role: 'student',
     studentId: 'STU-2026-001',
