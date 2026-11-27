@@ -74,6 +74,7 @@ export function useCourses(currentUser: User | null) {
       setError(null);
       try {
         await api.deleteCourse(courseId);
+        setCourses((prev) => prev.filter((c) => c.id !== courseId));
         if (activeCourseId === courseId) {
           setActiveCourseId(null);
         }

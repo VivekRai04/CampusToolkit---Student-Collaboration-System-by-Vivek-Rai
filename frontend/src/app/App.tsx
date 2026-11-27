@@ -52,6 +52,7 @@ export const App: React.FC = () => {
     activeCourse,
     activeCourseId,
     setActiveCourseId,
+    refetchCourses,
     createCourse,
     enrollStudent,
     deleteCourse,
@@ -60,6 +61,7 @@ export const App: React.FC = () => {
   const {
     groups,
     userGroup,
+    refetchGroups,
     createGroup,
     inviteMember,
     deleteGroup,
@@ -70,6 +72,8 @@ export const App: React.FC = () => {
     submissions,
     submissionsMap,
     completionStats,
+    refetchAssignments,
+    removeAssignmentsForCourse,
     confirmSubmission,
     createAssignment,
     deleteAssignment,
@@ -131,10 +135,17 @@ export const App: React.FC = () => {
       return;
     }
     try {
+      // Optimistically remove course assignments from UI immediately without waiting for page refresh
+      removeAssignmentsForCourse(id);
       await deleteCourse(id);
+      await Promise.all([
+        refetchAssignments(),
+        refetchGroups(),
+      ]);
       showNotification(`Course "${title}" has been deleted.`);
     } catch (err: any) {
       alert(err.message || 'Failed to delete course');
+      refetchAssignments();
     }
   };
 
@@ -192,6 +203,7 @@ export const App: React.FC = () => {
         submissionType: data.submissionType,
         oneDriveUrl: data.oneDriveUrl,
       });
+      await refetchCourses();
       setIsCreateAssignmentOpen(false);
       showNotification(`Assignment "${newAsg.title}" created successfully!`);
     } catch (err: any) {
@@ -207,6 +219,7 @@ export const App: React.FC = () => {
     }
     try {
       await deleteAssignment(id);
+      await refetchCourses();
       showNotification(`Assignment "${title}" has been deleted.`);
     } catch (err: any) {
       alert(err.message || 'Failed to delete assignment');

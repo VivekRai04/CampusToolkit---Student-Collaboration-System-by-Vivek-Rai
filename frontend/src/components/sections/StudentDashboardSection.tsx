@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { User } from '../../data/mockUsers';
 import { Group } from '../../data/mockGroups';
 import { Assignment, Submission } from '../../data/mockAssignments';
@@ -101,10 +101,16 @@ export const StudentDashboardSection: React.FC<StudentDashboardSectionProps> = (
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  // Filter assignments based on selected course if any
-  const displayedAssignments = activeCourse
-    ? assignments.filter((a) => a.courseId === activeCourse.id)
-    : assignments;
+  // Filter assignments based on selected course and valid active courses
+  const validCourseIds = useMemo(() => new Set(courses.map((c) => c.id)), [courses]);
+
+  const displayedAssignments = useMemo(() => {
+    const valid = assignments.filter((a) => validCourseIds.has(a.courseId));
+    if (activeCourse) {
+      return valid.filter((a) => a.courseId === activeCourse.id);
+    }
+    return valid;
+  }, [assignments, validCourseIds, activeCourse]);
 
   const showCoursesSection = filterTab === 'all' || filterTab === 'courses' || filterTab === 'dashboard';
   const showGroupSection = filterTab === 'all' || filterTab === 'groups';

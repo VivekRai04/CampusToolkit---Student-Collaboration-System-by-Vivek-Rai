@@ -161,6 +161,14 @@ export function useAssignments(
     [fetchData]
   );
 
+  const removeAssignmentsForCourse = useCallback((courseId: string) => {
+    setAssignments((prev) => prev.filter((a) => a.courseId !== courseId));
+    setSubmissions((prev) => prev.filter((s) => {
+      const asg = rawAssignments.find((a) => a.id === s.assignmentId);
+      return asg ? asg.courseId !== courseId : true;
+    }));
+  }, [rawAssignments]);
+
   return {
     assignments,
     courseFilteredAssignments,
@@ -170,6 +178,7 @@ export function useAssignments(
     isLoading,
     error,
     refetchAssignments: fetchData,
+    removeAssignmentsForCourse,
     confirmSubmission,
     createAssignment,
     deleteAssignment,

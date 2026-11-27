@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Group } from '../../data/mockGroups';
 import { Assignment, Submission } from '../../data/mockAssignments';
 import { User } from '../../data/mockUsers';
@@ -61,12 +61,26 @@ export const AdminDashboardSection: React.FC<AdminDashboardSectionProps> = ({
   const [selectedCourseFilter, setSelectedCourseFilter] = useState<string>('all');
   const students = allUsers.filter((u) => u.role === 'student');
 
+  // Filter out any assignments whose course was deleted or does not exist in courses
+  const validCourseIds = useMemo(() => new Set(courses.map((c) => c.id)), [courses]);
+
+  useEffect(() => {
+    if (selectedCourseFilter !== 'all' && !validCourseIds.has(selectedCourseFilter)) {
+      setSelectedCourseFilter('all');
+    }
+  }, [validCourseIds, selectedCourseFilter]);
+
+  const validAssignments = useMemo(
+    () => assignments.filter((a) => validCourseIds.has(a.courseId)),
+    [assignments, validCourseIds]
+  );
+
   // Calculations for KPIs
-  const totalAssignments = assignments.length;
+  const totalAssignments = validAssignments.length;
   const totalGroups = groups.length;
   const totalSubmissions = submissions.length;
 
-  const totalExpectedSubmissions = assignments.reduce((acc, asg) => {
+  const totalExpectedSubmissions = validAssignments.reduce((acc, asg) => {
     if (asg.submissionType === 'individual') {
       return acc + students.length;
     }
@@ -86,10 +100,12 @@ export const AdminDashboardSection: React.FC<AdminDashboardSectionProps> = ({
   const showStudents = filterTab === 'all' || filterTab === 'students';
 
   // Filtered assignments
-  const displayedAssignments =
-    selectedCourseFilter === 'all'
-      ? assignments
-      : assignments.filter((a) => a.courseId === selectedCourseFilter);
+  const displayedAssignments = useMemo(() => {
+    if (selectedCourseFilter === 'all') {
+      return validAssignments;
+    }
+    return validAssignments.filter((a) => a.courseId === selectedCourseFilter);
+  }, [validAssignments, selectedCourseFilter]);
 
   return (
     <div className="space-y-8">
@@ -355,7 +371,7 @@ export const AdminDashboardSection: React.FC<AdminDashboardSectionProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-fs-xs">
-                {assignments.flatMap((asg) => {
+                {validAssignments.flatMap((asg) => {
                   const course = courses.find((c) => c.id === asg.courseId);
                   const isGroup = asg.submissionType === 'group';
 
