@@ -1,39 +1,45 @@
 # Authorized System Accounts & Credentials
 
-This document contains the default credentials for accessing the **Joineazy Student, Group & Assignment Management System**.
+This document contains the default credentials for accessing the **Joineazy Student, Group & Assignment Management System** (Task 2 / Round 2 Expansion).
 
 ---
 
 ## 🔐 Default Login Credentials
 
-| Role | Name | Email | Student ID / Track | Password |
-| :--- | :--- | :--- | :--- | :--- |
-| **Admin (Professor)** | Prof. Suhitha Rao Boinapally | `prof.suhitha@joineazy.edu` | Faculty / CSE Dept | `password123` |
-| **Student (Unassigned)** | Vivek Rai | `vivek.rai@joineazy.edu` | `STU-2026-001` | `password123` |
+| Role | Name | Email | Student ID / Track | Course Role | Password |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Professor / Admin** | Prof. Suhitha Rao Boinapally | `prof.suhitha@joineazy.edu` | Faculty / CSE Dept | Course Instructor (CS101, CS102) | `password123` |
+| **Student (Group Leader)** | Vivek Rai | `vivek.rai@joineazy.edu` | `STU-2026-001` | **Group Leader** (*CodeCraft Innovators* - CS101) | `password123` |
+| **Student (Group Member)** | Ananya Sen | `ananya.sen@joineazy.edu` | `STU-2026-002` | **Group Member** (*CodeCraft Innovators* - CS101) | `password123` |
 
 ---
 
-## 🛡️ Role & Permission Matrix
+## 🛡️ Role & Permission Matrix (Task 2 Expansion)
 
-### 1. Admin (Prof. Suhitha Rao Boinapally)
-- **Role:** `admin`
+### 1. Professor (Prof. Suhitha Rao Boinapally)
+- **Role:** `professor` / `admin`
 - **Permissions:**
-  - Create, publish, update, and delete course assignments.
-  - Target assignments to **All Groups** or specific project groups.
-  - Set deliverable deadlines and external OneDrive assignment folders.
-  - View real-time submission tracking matrix and submission statuses (*Submitted*, *Pending*, *Overdue*).
-  - Register new student accounts via the Student Directory.
-  - Edit profile display name.
+  - **Course Management:** Create courses (`POST /api/courses`), view enrollment numbers, and enroll students (`POST /api/courses/:id/enroll`).
+  - **Assignment Management:** Create, publish, and delete course milestones targeted as either **Individual** or **Group** projects with OneDrive folders.
+  - **Relational Matrix:** Monitor live submission matrix tracking both individual and group acknowledgments.
+  - **Student Directory:** Register new students across active academic cohorts.
 
-### 2. Student (Vivek Rai)
-- **Role:** `student`
+### 2. Student & Group Leader (Vivek Rai)
+- **Role:** `student` (Designated Leader for *CodeCraft Innovators*)
 - **Permissions:**
-  - Form and lead a project group from scratch (e.g. *CodeCraft Innovators*).
-  - Invite peers via Student ID or College Email.
-  - Dissolve or manage group rosters.
-  - Access external OneDrive assignment deliverable folders.
-  - Complete the two-step deliverable upload confirmation flow.
-  - Self-service password change and display name editing.
+  - View enrolled courses and course progress bars.
+  - **Group Leader Authorization:** Has exclusive authorization to confirm and acknowledge group deliverables on OneDrive (`POST /api/submissions/confirm`).
+  - Once confirmed, acknowledgment status (`acknowledged`) propagates instantly to all teammates (green badges).
+  - Can submit individual assignments directly.
+
+### 3. Student & Group Member (Ananya Sen)
+- **Role:** `student` (Member of *CodeCraft Innovators*)
+- **Permissions:**
+  - View enrolled courses and course progress.
+  - View group assignments and open OneDrive links.
+  - **Strict Authorization Guard:** For group assignments, the submission button is disabled with notice: *"Awaiting Group Leader confirmation"*.
+  - Any direct API attempt to submit a group assignment returns **HTTP 403 Forbidden**: `"Only the Group Leader can submit or acknowledge group assignments."`
+  - Instantly sees green **Acknowledged** badge when Group Leader Vivek Rai confirms the milestone.
 
 ---
 

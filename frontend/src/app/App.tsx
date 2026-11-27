@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
+import { useCourses } from '../hooks/useCourses';
 import { useGroups } from '../hooks/useGroups';
 import { useAssignments } from '../hooks/useAssignments';
 import { Layout } from '../components/shared/Layout';
@@ -11,6 +12,8 @@ import { UserCard } from '../components/blocks/UserCard';
 import { Modal } from '../components/ui/Modal';
 import { Card } from '../components/ui/Card';
 import { LoginForm } from '../forms/LoginForm';
+import { CreateCourseForm } from '../forms/CreateCourseForm';
+import { EnrollStudentForm } from '../forms/EnrollStudentForm';
 import { CreateGroupForm } from '../forms/CreateGroupForm';
 import { InviteMemberForm } from '../forms/InviteMemberForm';
 import { CreateAssignmentForm } from '../forms/CreateAssignmentForm';
@@ -19,9 +22,10 @@ import { ChangePasswordForm } from '../forms/ChangePasswordForm';
 import { EditProfileForm } from '../forms/EditProfileForm';
 import { PageLoader } from '../components/shared/PageLoader';
 import { Group } from '../data/mockGroups';
-import { api } from '../utils/api';
+import { Course } from '../data/mockCourses';
 import { CreateGroupFormData, InviteMemberFormData } from '../schemas/group.schema';
 import { CreateAssignmentFormData } from '../schemas/assignment.schema';
+import { CreateCourseFormData, EnrollStudentFormData } from '../schemas/course.schema';
 import {
   CreateStudentFormData,
   ChangePasswordFormData,
@@ -44,6 +48,16 @@ export const App: React.FC = () => {
   } = useAuth();
 
   const {
+    courses,
+    activeCourse,
+    activeCourseId,
+    setActiveCourseId,
+    createCourse,
+    enrollStudent,
+    deleteCourse,
+  } = useCourses(currentUser);
+
+  const {
     groups,
     userGroup,
     createGroup,
@@ -53,18 +67,19 @@ export const App: React.FC = () => {
 
   const {
     assignments,
-    visibleAssignments,
     submissions,
-    groupSubmissionsMap,
-    groupStats,
+    submissionsMap,
+    completionStats,
     confirmSubmission,
     createAssignment,
     deleteAssignment,
-  } = useAssignments(currentUser, userGroup, allUsers);
+  } = useAssignments(currentUser, userGroup, allUsers, activeCourseId);
 
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
 
   // Modals state
+  const [isCreateCourseOpen, setIsCreateCourseOpen] = useState(false);
+  const [enrollCourseTarget, setEnrollCourseTarget] = useState<Course | null>(null);
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
   const [inviteGroupTarget, setInviteGroupTarget] = useState<Group | null>(null);
   const [isCreateAssignmentOpen, setIsCreateAssignmentOpen] = useState(false);
@@ -82,6 +97,45 @@ export const App: React.FC = () => {
   const handleLoginSubmit = async (data: LoginFormData) => {
     await login(data.email, data.password);
     showNotification('Welcome back! Successfully signed in.');
+  };
+
+  const handleCreateCourseSubmit = async (data: CreateCourseFormData) => {
+    setIsSubmittingForm(true);
+    try {
+      const newCourse = await createCourse(data);
+      setIsCreateCourseOpen(false);
+      showNotification(`Course "${newCourse.code}: ${newCourse.title}" created successfully!`);
+    } catch (err: any) {
+      alert(err.message || 'Error creating course');
+    } finally {
+      setIsSubmittingForm(false);
+    }
+  };
+
+  const handleEnrollStudentSubmit = async (data: EnrollStudentFormData) => {
+    if (!enrollCourseTarget) return;
+    setIsSubmittingForm(true);
+    try {
+      const res = await enrollStudent(enrollCourseTarget.id, data.studentIdentifier);
+      setEnrollCourseTarget(null);
+      showNotification(`Student ${res.student?.name || data.studentIdentifier} enrolled in ${enrollCourseTarget.code}!`);
+    } catch (err: any) {
+      alert(err.message || 'Error enrolling student');
+    } finally {
+      setIsSubmittingForm(false);
+    }
+  };
+
+  const handleDeleteCourse = async (id: string, title: string) => {
+    if (!window.confirm(`Are you sure you want to delete course "${title}"? This will also remove associated assignments and enrollments.`)) {
+      return;
+    }
+    try {
+      await deleteCourse(id);
+      showNotification(`Course "${title}" has been deleted.`);
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete course');
+    }
   };
 
   const handleCreateGroupSubmit = async (data: CreateGroupFormData) => {
@@ -131,13 +185,12 @@ export const App: React.FC = () => {
         ? new Date(data.dueDate).toISOString()
         : data.dueDate;
       const newAsg = await createAssignment({
+        courseId: data.courseId,
         title: data.title,
         description: data.description,
         dueDate: isoDueDate,
+        submissionType: data.submissionType,
         oneDriveUrl: data.oneDriveUrl,
-        createdBy: currentUser.id,
-        creatorName: currentUser.name,
-        assignedTo: data.assignedTo,
       });
       setIsCreateAssignmentOpen(false);
       showNotification(`Assignment "${newAsg.title}" created successfully!`);
@@ -280,32 +333,47 @@ export const App: React.FC = () => {
       {/* Role-Based Dashboard View */}
       {isAdmin ? (
         <AdminDashboardSection
+          courses={courses}
           groups={groups}
           assignments={assignments}
           submissions={submissions}
           allUsers={allUsers}
+          onOpenCreateCourseModal={() => setIsCreateCourseOpen(true)}
+          onOpenEnrollStudentModal={(c) => setEnrollCourseTarget(c)}
           onOpenCreateAssignmentModal={() => setIsCreateAssignmentOpen(true)}
           onOpenInviteMemberModal={(g) => setInviteGroupTarget(g)}
           onOpenCreateStudentModal={() => setIsCreateStudentOpen(true)}
           onDeleteAssignment={handleDeleteAssignment}
-          filterTab={activeTab === 'dashboard' ? 'all' : activeTab}
+          onDeleteCourse={handleDeleteCourse}
+          filterTab={
+            activeTab === 'analytics' || activeTab === 'students' || activeTab === 'dashboard'
+              ? 'all'
+              : activeTab
+          }
         />
       ) : (
         <StudentDashboardSection
           currentUser={currentUser}
+          courses={courses}
+          activeCourseId={activeCourseId}
+          onSelectCourse={(c) => setActiveCourseId(c ? c.id : null)}
           userGroup={userGroup}
           groups={groups}
-          assignments={visibleAssignments}
-          groupSubmissionsMap={groupSubmissionsMap}
-          groupStats={groupStats}
+          assignments={assignments}
+          submissionsMap={submissionsMap}
+          completionStats={completionStats}
           onOpenCreateGroupModal={() => setIsCreateGroupOpen(true)}
           onOpenInviteMemberModal={(g) => setInviteGroupTarget(g)}
           onDissolveGroup={handleDissolveGroup}
-          onConfirmSubmission={async (asgId, notes) => {
-            await confirmSubmission(asgId, notes);
-            showNotification('Submission confirmed and recorded on OneDrive!');
+          onConfirmSubmission={async (asg, notes) => {
+            await confirmSubmission(asg, notes);
+            showNotification(`Submission for "${asg.title}" confirmed & recorded on OneDrive!`);
           }}
-          filterTab={activeTab === 'dashboard' ? 'all' : activeTab === 'groups' ? 'groups' : 'assignments'}
+          filterTab={
+            activeTab === 'analytics' || activeTab === 'students' || activeTab === 'dashboard'
+              ? 'all'
+              : activeTab
+          }
         />
       )}
 
@@ -339,12 +407,12 @@ export const App: React.FC = () => {
         />
       </Modal>
 
-      {/* Modal: Create Student Account (Admin only) */}
+      {/* Modal: Create Student Account (Admin/Professor only) */}
       <Modal
         isOpen={isCreateStudentOpen}
         onClose={() => setIsCreateStudentOpen(false)}
         title="Register New Student Account"
-        description="Only Administrators can create student accounts. Provide their academic details and initial password."
+        description="Provide academic details and initial password to register a new student."
         maxWidth="lg"
       >
         <CreateStudentForm
@@ -352,6 +420,38 @@ export const App: React.FC = () => {
           onCancel={() => setIsCreateStudentOpen(false)}
           isLoading={isSubmittingForm}
         />
+      </Modal>
+
+      {/* Modal: Create Course (Professor) */}
+      <Modal
+        isOpen={isCreateCourseOpen}
+        onClose={() => setIsCreateCourseOpen(false)}
+        title="Create New Course Cohort"
+        description="Establish a new subject for assignment tracking and group collaborations"
+        maxWidth="lg"
+      >
+        <CreateCourseForm
+          onSubmit={handleCreateCourseSubmit}
+          onCancel={() => setIsCreateCourseOpen(false)}
+          isLoading={isSubmittingForm}
+        />
+      </Modal>
+
+      {/* Modal: Enroll Student in Course (Professor) */}
+      <Modal
+        isOpen={Boolean(enrollCourseTarget)}
+        onClose={() => setEnrollCourseTarget(null)}
+        title="Enroll Student in Course"
+        description="Register a student into this subject roster"
+      >
+        {enrollCourseTarget && (
+          <EnrollStudentForm
+            course={enrollCourseTarget}
+            onSubmit={handleEnrollStudentSubmit}
+            onCancel={() => setEnrollCourseTarget(null)}
+            isLoading={isSubmittingForm}
+          />
+        )}
       </Modal>
 
       {/* Modal: Create Group */}
@@ -385,16 +485,18 @@ export const App: React.FC = () => {
         )}
       </Modal>
 
-      {/* Modal: Create Assignment (Admin) */}
+      {/* Modal: Create Assignment (Admin/Professor) */}
       <Modal
         isOpen={isCreateAssignmentOpen}
         onClose={() => setIsCreateAssignmentOpen(false)}
         title="Create Course Assignment"
-        description="Publish a new deliverable with OneDrive link and deadline"
+        description="Publish a new deliverable with OneDrive link, course tag, and deadline"
         maxWidth="lg"
       >
         <CreateAssignmentForm
+          courses={courses}
           groups={groups}
+          defaultCourseId={activeCourseId || undefined}
           onSubmit={handleCreateAssignmentSubmit}
           onCancel={() => setIsCreateAssignmentOpen(false)}
           isLoading={isSubmittingForm}

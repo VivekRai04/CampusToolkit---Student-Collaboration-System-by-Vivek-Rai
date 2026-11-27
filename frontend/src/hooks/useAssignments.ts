@@ -7,7 +7,8 @@ import { api } from '../utils/api';
 export function useAssignments(
   currentUser: User | null,
   userGroup: Group | null,
-  allUsers: User[] = []
+  allUsers: User[] = [],
+  selectedCourseId: string | null = null
 ) {
   const [rawAssignments, setAssignments] = useState<Assignment[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
@@ -24,7 +25,7 @@ export function useAssignments(
     setError(null);
     try {
       const [asgData, subData] = await Promise.all([
-        api.getAssignments(),
+        api.getAssignments(selectedCourseId ? { courseId: selectedCourseId } : undefined),
         api.getSubmissions(),
       ]);
       setAssignments(Array.isArray(asgData) ? asgData : []);
@@ -34,17 +35,17 @@ export function useAssignments(
     } finally {
       setIsLoading(false);
     }
-  }, [currentUser]);
+  }, [currentUser, selectedCourseId]);
 
   useEffect(() => {
     fetchData();
-  }, [fetchData, currentUser]);
+  }, [fetchData]);
 
   // Dynamically resolve creator's up-to-date name
   const assignments = useMemo(() => {
     return rawAssignments.map((a) => {
       const creator = allUsers.find(
-        (u) => u.id === a.createdBy || u.role === 'admin'
+        (u) => u.id === a.createdBy || u.role === 'admin' || u.role === 'professor'
       );
       return {
         ...a,
@@ -53,53 +54,63 @@ export function useAssignments(
     });
   }, [rawAssignments, allUsers]);
 
-  // Assignments filtered for student's group
-  const visibleAssignments = useMemo(() => {
-    if (!currentUser) return [];
-    if (currentUser.role === 'admin') return assignments;
+  // Filter assignments based on active course selection
+  const courseFilteredAssignments = useMemo(() => {
+    if (!selectedCourseId) return assignments;
+    return assignments.filter((a) => a.courseId === selectedCourseId);
+  }, [assignments, selectedCourseId]);
 
-    const groupId = userGroup?.id;
-    return assignments.filter(
-      (a) => a.assignedTo === 'all' || (groupId && a.assignedTo === groupId)
-    );
-  }, [assignments, currentUser, userGroup]);
-
-  // Submissions map for user's group
-  const groupSubmissionsMap = useMemo(() => {
-    if (!userGroup) return new Map<string, Submission>();
+  // Submissions map by assignmentId for student/group context
+  const submissionsMap = useMemo(() => {
     const map = new Map<string, Submission>();
-    submissions
-      .filter((s) => s.groupId === userGroup.id)
-      .forEach((s) => map.set(s.assignmentId, s));
+    submissions.forEach((s) => {
+      // Map submission to assignment
+      if (s.groupId && userGroup && s.groupId === userGroup.id) {
+        map.set(s.assignmentId, s);
+      } else if (s.studentId && currentUser && s.studentId === currentUser.id) {
+        map.set(s.assignmentId, s);
+      }
+    });
     return map;
-  }, [submissions, userGroup]);
+  }, [submissions, userGroup, currentUser]);
 
-  // Completion stats for active group
-  const groupStats = useMemo(() => {
-    const total = visibleAssignments.length;
-    const submitted = visibleAssignments.filter((a) => groupSubmissionsMap.has(a.id)).length;
+  // Completion stats for active course or overall
+  const completionStats = useMemo(() => {
+    const targetAssignments = courseFilteredAssignments;
+    const total = targetAssignments.length;
+    const submitted = targetAssignments.filter((a) => {
+      const sub = submissionsMap.get(a.id);
+      return sub && (sub.status === 'submitted' || sub.status === 'acknowledged');
+    }).length;
     const percent = total > 0 ? Math.round((submitted / total) * 100) : 0;
     return { total, submitted, percent };
-  }, [visibleAssignments, groupSubmissionsMap]);
+  }, [courseFilteredAssignments, submissionsMap]);
 
   const confirmSubmission = useCallback(
-    async (assignmentId: string, notes?: string) => {
-      if (!currentUser || !userGroup) {
-        throw new Error('You must be enrolled in a group to submit assignments.');
+    async (assignment: Assignment, notes?: string) => {
+      if (!currentUser) {
+        throw new Error('You must be logged in to confirm a submission.');
+      }
+
+      if (assignment.submissionType === 'group') {
+        if (!userGroup) {
+          throw new Error('You must form or join a group to submit group assignments.');
+        }
+        if (userGroup.leaderId !== currentUser.id) {
+          throw new Error('Only the Group Leader can submit or acknowledge group assignments.');
+        }
       }
 
       setIsLoading(true);
       try {
         const sub = await api.confirmSubmission({
-          assignmentId,
-          groupId: userGroup.id,
-          oneDriveVerified: true,
+          assignmentId: assignment.id,
+          groupId: assignment.submissionType === 'group' ? (userGroup?.id || null) : null,
           notes,
         });
         await fetchData();
         return sub;
       } catch (err: any) {
-        setError(err.message || 'Failed to confirm submission');
         throw err;
       } finally {
         setIsLoading(false);
@@ -109,8 +120,16 @@ export function useAssignments(
   );
 
   const createAssignment = useCallback(
-    async (data: Omit<Assignment, 'id' | 'createdAt'>) => {
+    async (data: {
+      courseId: string;
+      title: string;
+      description: string;
+      dueDate: string;
+      submissionType: 'individual' | 'group';
+      oneDriveUrl: string;
+    }) => {
       setIsLoading(true);
+      setError(null);
       try {
         const newAsg = await api.createAssignment(data);
         await fetchData();
@@ -128,6 +147,7 @@ export function useAssignments(
   const deleteAssignment = useCallback(
     async (id: string) => {
       setIsLoading(true);
+      setError(null);
       try {
         await api.deleteAssignment(id);
         await fetchData();
@@ -143,13 +163,13 @@ export function useAssignments(
 
   return {
     assignments,
-    visibleAssignments,
+    courseFilteredAssignments,
     submissions,
-    groupSubmissionsMap,
-    groupStats,
+    submissionsMap,
+    completionStats,
     isLoading,
     error,
-    refetch: fetchData,
+    refetchAssignments: fetchData,
     confirmSubmission,
     createAssignment,
     deleteAssignment,

@@ -14,11 +14,11 @@ router.use(verifyToken);
 router.get('/', getAssignments);
 router.post(
   '/',
-  requireRole('admin'),
+  requireRole('professor', 'admin'),
   validateBody(createAssignmentInputSchema),
   createAssignment
 );
-router.put('/:id', requireRole('admin'), updateAssignment);
-router.delete('/:id', requireRole('admin'), deleteAssignment);
+router.put('/:id', requireRole('professor', 'admin'), updateAssignment);
+router.delete('/:id', requireRole('professor', 'admin'), deleteAssignment);
 
 export default router;

@@ -10,7 +10,9 @@ export interface GroupMember {
 export interface Group {
   id: string;
   name: string;
-  createdBy: string;
+  courseId?: string | null;
+  leaderId: string;
+  createdBy?: string;
   createdAt: string;
   creatorName?: string;
   members: GroupMember[];

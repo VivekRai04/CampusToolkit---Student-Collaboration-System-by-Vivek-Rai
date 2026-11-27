@@ -7,7 +7,7 @@ export interface AuthUser {
   id: string;
   name: string;
   email: string;
-  role: 'student' | 'admin';
+  role: 'student' | 'professor' | 'admin';
   studentId?: string;
   department?: string;
 }
@@ -42,13 +42,18 @@ export function verifyToken(req: AuthenticatedRequest, res: Response, next: Next
 // Export verifyJWT alias for strict interface compliance
 export const verifyJWT = verifyToken;
 
-export function requireRole(...roles: Array<'student' | 'admin'>) {
+export function requireRole(...roles: Array<'student' | 'professor' | 'admin'>) {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
     if (!req.user) {
       res.status(401).json({ error: 'Authentication required.' });
       return;
     }
-    if (!roles.includes(req.user.role)) {
+    // Professors and Admins have supervisory permissions interchangeably
+    const hasRole = roles.includes(req.user.role) ||
+      (roles.includes('professor') && req.user.role === 'admin') ||
+      (roles.includes('admin') && req.user.role === 'professor');
+
+    if (!hasRole) {
       res.status(403).json({ error: 'Access forbidden. Insufficient role permissions for this resource.' });
       return;
     }
@@ -65,8 +70,8 @@ export function requireGroupMembership(source: 'params' | 'body' = 'params', fie
       return;
     }
 
-    // Admins bypass group-level restrictions
-    if (user.role === 'admin') {
+    // Professors & Admins bypass group-level restrictions
+    if (user.role === 'admin' || user.role === 'professor') {
       return next();
     }
 

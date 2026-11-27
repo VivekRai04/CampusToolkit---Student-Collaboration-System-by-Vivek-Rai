@@ -3,7 +3,7 @@ export interface User {
   name: string;
   email: string;
   password?: string;
-  role: 'student' | 'admin';
+  role: 'student' | 'professor' | 'admin';
   studentId?: string;
   department: string;
   avatarUrl?: string;

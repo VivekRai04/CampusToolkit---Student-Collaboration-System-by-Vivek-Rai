@@ -8,7 +8,7 @@ import { UserCheck } from 'lucide-react';
 
 export interface EditProfileFormProps {
   currentName: string;
-  role: 'student' | 'admin';
+  role: 'student' | 'professor' | 'admin';
   onSubmit: (data: EditProfileFormData) => Promise<void>;
   onCancel?: () => void;
   isLoading?: boolean;
@@ -35,7 +35,7 @@ export const EditProfileForm: React.FC<EditProfileFormProps> = ({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
       <Input
-        label={role === 'admin' ? 'Faculty / Professor Name' : 'Student Full Name'}
+        label={role === 'admin' || role === 'professor' ? 'Faculty / Professor Name' : 'Student Full Name'}
         placeholder="Enter your full name"
         helperText="This name will appear on all course assignments, group rosters, and submission records."
         error={errors.name?.message}

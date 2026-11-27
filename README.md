@@ -1,278 +1,214 @@
-# CampusToolkit---Student-Collaboration-System-by-Vivek-Rai
+# CampusToolkit — Student Collaboration & Course Management System by Vivek Rai
 
-A production-hardened, role-based academic portal enabling students to form project groups, invite members, and confirm assignment deliverables through a two-step OneDrive verification flow, while professors (administrators) publish course assignments, manage student enrollment, and monitor live submission progress.
+A production-hardened, role-based academic portal upgraded for **Round 2 / Task 2**. It introduces a **Courses abstraction layer** connecting Students, Professors, Assignments, and Groups, and enforces strict **Group Leader Authorization** for project milestone acknowledgments, complete with responsive course grid portals and smooth UI feedback.
 
 > 📖 **Quick Links:**
-> - [Local Setup & Execution Guide (SETUP_GUIDE.md)](./SETUP_GUIDE.md) — Comprehensive instructions for Docker & native setup
-> - [Authorized Credentials (CREDENTIALS.md)](./CREDENTIALS.md) — Pre-seeded Admin & Student accounts
+> - [Local Setup & Execution Guide (SETUP_GUIDE.md)](./SETUP_GUIDE.md) — Comprehensive Docker & native setup instructions
+> - [Authorized Credentials (CREDENTIALS.md)](./CREDENTIALS.md) — Pre-seeded Professor & Student accounts for testing
 
 ---
 
-## 1. Overview of Implementation
+## 1. Overview of Implementation (Task 2 Expansion)
 
-### Core Objectives & Features
-- **Strict Role-Based Access Control (RBAC):**
-  - **Admin (Professor):** Creates, edits, targets, and deletes course assignments; manages enrolled students via the Student Directory; monitors live KPI statistics and the group-wise submission matrix.
-  - **Student:** Forms collaborative project teams (creator becomes leader), invites peers by Student ID or email, dissolves groups, accesses external OneDrive assignment folders, and completes two-step deliverable confirmations.
-- **Academic Verification Workflow:**
-  - Instead of routing multi-gigabyte deliverables through the application server, project milestones link directly to designated OneDrive folders.
-  - Deliverable verification is enforced via a two-step confirmation modal with audit logging (student identity, group membership, timestamp, and optional submission notes).
-- **Security & Hardening:**
-  - 100% parameterized PostgreSQL queries (zero SQL injection vulnerabilities).
-  - Rate-limited authentication (`express-rate-limit` max 10 attempts/minute on `/api/auth/login`).
-  - Strict IDOR prevention via group-membership middleware guards.
-  - Helmet security headers and CORS origin whitelisting.
-  - Centralized error-handling middleware preventing internal SQL trace leaks.
-
-### Tech Stack
-| Tier | Technologies |
-| :--- | :--- |
-| **Frontend** | React 18, Vite, TypeScript, Tailwind CSS, React Hook Form, Zod, Lucide React |
-| **Backend** | Node.js, Express.js, TypeScript, `pg` (PostgreSQL connection pool), `jsonwebtoken`, `bcryptjs`, `helmet`, `cors`, `express-rate-limit` |
-| **Database** | PostgreSQL 16 (Dockerized) with relational schemas and automated initialization scripts |
-| **Containerization** | Docker, Docker Compose (multi-stage builds with non-root security runner) |
-
-### Initial Seed Accounts
-| Role | Name | Email | Student ID / Track | Default Password |
-| :--- | :--- | :--- | :--- | :--- |
-| **Admin (Professor)** | Prof. Suhitha Rao Boinapally | `prof.suhitha@joineazy.edu` | Faculty / CSE Dept | `password123` |
-| **Student** | Vivek Rai | `vivek.rai@joineazy.edu` | `STU-2026-001` (Unassigned) | `password123` |
+### Core Objectives & Upgrades
+1. **Courses Entity Layer:**
+   - Connects Students, Professors, Assignments, and Groups in a structured relational model.
+   - Professors can create courses (e.g. `CS101`, `CS102`), view enrollment counts, and enroll students.
+   - Students view responsive course grid cards (`grid-cols-1 md:grid-cols-2 lg:grid-cols-3`) with live progress bars; clicking a course opens its dedicated assignment portal.
+2. **Strict Group Leader Authorization:**
+   - For `group` assignments, only the designated **Group Leader** (`group.leader_id == user.id`) can confirm and acknowledge deliverables on OneDrive.
+   - Non-leaders who attempt submission receive a clear **HTTP 403 Forbidden** response: `"Only the Group Leader can submit or acknowledge group assignments."`
+   - In the frontend UI, non-leaders see a disabled button with notice: *"Awaiting Group Leader confirmation"*.
+   - When the Group Leader acknowledges submission, the status propagates instantly across all group members as **Acknowledged** with green badges.
+3. **Individual vs. Group Assignment Types:**
+   - Milestone assignments are explicitly flagged as `individual` or `group`.
+   - Individual assignments can be submitted directly by enrolled students.
+4. **Enhanced UI/UX & Feedback:**
+   - Responsive CSS Grid cards for courses with analytics badges (Total Enrolled, Submitted Count, Pending Count).
+   - Animated progress bars (`<progress>`) displaying completion percentages per course.
+   - Dynamic status pills: `Pending` (amber), `Submitted` (blue), `Acknowledged` (green).
+   - Framer Motion checkmark animations upon successful submission confirmation.
 
 ---
 
-## 2. Setup & Run Instructions
+## 2. Relational Database Schema & ER Diagram
 
-### Option A: Full-Stack Docker Compose (Recommended)
-
-Run PostgreSQL, Backend API, and Frontend application in orchestrated Docker containers:
-
-```bash
-docker compose up --build
-```
-
-- **Frontend Application:** [http://localhost:5173](http://localhost:5173)
-- **Backend REST API:** [http://localhost:5000/api](http://localhost:5000/api)
-- **PostgreSQL Database:** `localhost:5432` (`joineazy_db`)
-
-The database automatically initializes schema (`01_schema.sql`) and seed data (`02_seed.sql`).
-
----
-
-### Option B: Local Development Setup
-
-#### Prerequisites
-- Node.js 18+ and npm
-- PostgreSQL 16 (or running `docker compose up db -d`)
-
-#### 1. Database Configuration
-Ensure PostgreSQL is running on port `5432`.
-```text
-postgresql://joineazy_user:joineazy_password@localhost:5432/joineazy_db
-```
-
-#### 2. Backend Setup
-```bash
-cd backend
-npm install
-npm run build   # Compiles TypeScript to dist/
-npm run dev     # Starts backend with live reload on port 5000
-```
-*Backend environment variables (`backend/.env`):*
-```env
-PORT=5000
-NODE_ENV=development
-DATABASE_URL=postgres://joineazy_user:joineazy_password@localhost:5432/joineazy_db
-JWT_SECRET=joineazy_super_secret_jwt_key_2026
-CLIENT_URL=http://localhost:5173
-```
-
-#### 3. Frontend Setup
-```bash
-cd frontend
-npm install
-npm run dev     # Starts Vite development server on port 5173
-```
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
----
-
-## 3. Architecture Overview (Frontend + Backend + DB Flow)
-
-```mermaid
-flowchart TD
-    subgraph Client ["Frontend (React 18 + Vite + TypeScript)"]
-        UI["UI Components & Feature Views<br/>(Tailwind CSS + Lucide Icons)"]
-        Forms["React Hook Form + Zod Client Validation"]
-        Hooks["Custom Reactive Hooks<br/>(useAuth, useGroups, useAssignments)"]
-        APIClient["REST API Client (src/utils/api.ts)<br/>Bearer JWT Auth Header"]
-    end
-
-    subgraph Security ["Security & Middleware Layer"]
-        Helmet["Helmet (CSP, HSTS, Frameguard)"]
-        CORS["CORS (Origin Whitelist)"]
-        RateLimit["Rate Limiter (10 req/min on Auth)"]
-        JWTGuard["verifyToken (JWT Expiry & Secret Validation)"]
-        RoleGuard["requireRole('admin' | 'student')"]
-        IDORGuard["requireGroupMembership (IDOR Prevention)"]
-        Validator["validateBody (Server-side Zod + XSS Sanitizer)"]
-    end
-
-    subgraph Server ["Backend (Node.js + Express + TypeScript)"]
-        Router["Express API Routers (/api/auth, /groups, /assignments, /submissions)"]
-        Controllers["Controllers (Auth, Group, Assignment, Submission)"]
-        CentralErrorHandler["Centralized Error Handler (Sanitized Client Errors)"]
-        PGPool["PostgreSQL Connection Pool (pg.Pool)"]
-    end
-
-    subgraph Database ["Database Layer (PostgreSQL 16)"]
-        UsersTable[("users")]
-        GroupsTable[("groups")]
-        MembersTable[("group_members")]
-        AssignmentsTable[("assignments")]
-        SubmissionsTable[("submissions")]
-    end
-
-    UI --> Forms
-    Forms --> Hooks
-    Hooks --> APIClient
-    APIClient -->|HTTP + Bearer JWT| Helmet
-    Helmet --> CORS
-    CORS --> RateLimit
-    RateLimit --> Router
-    Router --> JWTGuard
-    JWTGuard --> RoleGuard
-    RoleGuard --> IDORGuard
-    IDORGuard --> Validator
-    Validator --> Controllers
-    Controllers --> PGPool
-    Controllers -.->|Catches Exceptions| CentralErrorHandler
-    PGPool --> UsersTable
-    PGPool --> GroupsTable
-    PGPool --> MembersTable
-    PGPool --> AssignmentsTable
-    PGPool --> SubmissionsTable
-```
-
-### End-to-End Data Flow
-1. **Authentication Flow:** Client posts credentials to `/api/auth/login`. Rate limiter checks IP threshold. Controller verifies password hash with `bcryptjs`. Server returns signed JWT token (`expiresIn: 8h`) and user profile.
-2. **Session Persistence:** Client stores JWT in `localStorage` under `joineazy_jwt_token`. The `useAuth` hook automatically restores session via `GET /api/auth/me`.
-3. **Data Hydration:** Upon authentication, `useGroups` and `useAssignments` hooks immediately query the backend with Bearer tokens to load real-time database state.
-4. **Deliverable Confirmation:** When a student confirms deliverable upload, `POST /api/submissions/confirm` validates group membership to ensure the student belongs to the group, enforces relational uniqueness, and persists timestamped confirmation.
-
----
-
-## 4. Database Schema & Entity Relationships (ER Diagram)
+### Database Architecture (`backend/src/db/schema.sql`)
 
 ```mermaid
 erDiagram
-    users ||--o{ groups : "creates"
-    users ||--o{ group_members : "belongs_to"
-    users ||--o{ assignments : "publishes (admin)"
-    users ||--o{ submissions : "confirms"
-    groups ||--o{ group_members : "has"
-    groups ||--o{ submissions : "submits"
-    assignments ||--o{ submissions : "receives"
+    USERS ||--o{ COURSES : "teaches (professor_id)"
+    USERS ||--o{ COURSE_ENROLLMENTS : "enrolled in (student_id)"
+    COURSES ||--o{ COURSE_ENROLLMENTS : "has students (course_id)"
+    COURSES ||--o{ GROUPS : "scoped to (course_id)"
+    USERS ||--o{ GROUPS : "leads (leader_id)"
+    GROUPS ||--o{ GROUP_MEMBERS : "contains (group_id)"
+    USERS ||--o{ GROUP_MEMBERS : "member of (student_id)"
+    COURSES ||--o{ ASSIGNMENTS : "contains (course_id)"
+    USERS ||--o{ ASSIGNMENTS : "created by (created_by)"
+    ASSIGNMENTS ||--o{ SUBMISSIONS : "recorded for (assignment_id)"
+    USERS ||--o{ SUBMISSIONS : "submitted by (student_id)"
+    GROUPS ||--o{ SUBMISSIONS : "submitted for (group_id)"
 
-    users {
-        uuid id PK "DEFAULT uuid_generate_v4()"
-        string name "NOT NULL"
-        string email UK "NOT NULL, lowercase"
-        string password_hash "NOT NULL, bcrypt"
-        string role "admin | student"
-        string student_id UK "NULL for admins"
-        string department "NOT NULL"
-        timestamp created_at "DEFAULT CURRENT_TIMESTAMP"
+    USERS {
+        uuid id PK
+        string name
+        string email UK
+        string password_hash
+        string role "student | professor | admin"
+        string student_id
+        timestamp created_at
     }
 
-    groups {
-        uuid id PK "DEFAULT uuid_generate_v4()"
-        string name "NOT NULL"
-        uuid created_by FK "REFERENCES users(id) ON DELETE CASCADE"
-        timestamp created_at "DEFAULT CURRENT_TIMESTAMP"
+    COURSES {
+        uuid id PK
+        string code UK "e.g. CS101"
+        string title
+        text description
+        uuid professor_id FK
+        timestamp created_at
     }
 
-    group_members {
-        uuid id PK "DEFAULT uuid_generate_v4()"
-        uuid group_id FK "REFERENCES groups(id) ON DELETE CASCADE"
-        uuid user_id FK "REFERENCES users(id) ON DELETE CASCADE"
-        string role_in_group "leader | member"
-        timestamp joined_at "DEFAULT CURRENT_TIMESTAMP"
+    COURSE_ENROLLMENTS {
+        uuid id PK
+        uuid course_id FK
+        uuid student_id FK
+        timestamp enrolled_at
     }
 
-    assignments {
-        uuid id PK "DEFAULT uuid_generate_v4()"
-        string title "NOT NULL"
-        text description "NOT NULL"
-        timestamp due_date "NOT NULL, UTC ISO"
-        text onedrive_url "NOT NULL"
-        uuid created_by FK "REFERENCES users(id) ON DELETE CASCADE"
-        string assigned_to "NOT NULL DEFAULT 'all' or group_id"
-        timestamp created_at "DEFAULT CURRENT_TIMESTAMP"
+    GROUPS {
+        uuid id PK
+        string name
+        uuid course_id FK
+        uuid leader_id FK
+        timestamp created_at
     }
 
-    submissions {
-        uuid id PK "DEFAULT uuid_generate_v4()"
-        uuid assignment_id FK "REFERENCES assignments(id) ON DELETE CASCADE"
-        uuid group_id FK "REFERENCES groups(id) ON DELETE CASCADE"
-        uuid submitted_by FK "REFERENCES users(id) ON DELETE CASCADE"
-        timestamp confirmed_at "DEFAULT CURRENT_TIMESTAMP"
-        boolean onedrive_verified "NOT NULL DEFAULT true"
-        text notes "Optional submission notes"
+    GROUP_MEMBERS {
+        uuid id PK
+        uuid group_id FK
+        uuid student_id FK
+        timestamp joined_at
+    }
+
+    ASSIGNMENTS {
+        uuid id PK
+        uuid course_id FK
+        string title
+        text description
+        timestamp due_date
+        string submission_type "individual | group"
+        text onedrive_url
+        uuid created_by FK
+        timestamp created_at
+    }
+
+    SUBMISSIONS {
+        uuid id PK
+        uuid assignment_id FK
+        uuid student_id FK
+        uuid group_id FK
+        string status "pending | submitted | acknowledged"
+        timestamp confirmed_at
+        text notes
     }
 ```
 
-### Relational Constraints & Integrity
-- `CONSTRAINT uq_group_user UNIQUE (group_id, user_id)`: Prevents duplicate membership records within the same group.
-- `CONSTRAINT uq_assignment_group UNIQUE (assignment_id, group_id)`: Guarantees exactly one active submission per assignment per group, preventing duplicate submissions while allowing re-verifications.
-- `ON DELETE CASCADE`: Deleting an assignment or dissolving a group automatically removes child submissions and membership records, eliminating orphaned relational data.
-- **Performance Indices:** Explicit B-Tree indices on foreign keys (`idx_group_members_user`, `idx_group_members_group`, `idx_submissions_group`, `idx_submissions_assignment`).
+---
+
+## 3. API Endpoint Details
+
+### 1. Courses (`/api/courses`)
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/courses` | Authenticated | Students retrieve enrolled courses with completion stats; Professors retrieve courses with enrollment and task counts. |
+| `GET` | `/api/courses/:id` | Authenticated | Retrieve course details and enrolled student list. |
+| `POST` | `/api/courses` | Professor / Admin | Create a new course cohort (`code`, `title`, `description`). |
+| `POST` | `/api/courses/:id/enroll` | Professor / Admin | Enroll a student by Student ID or College Email. |
+| `DELETE` | `/api/courses/:id` | Professor / Admin | Delete a course cohort and cascade delete associated records. |
+
+### 2. Assignments (`/api/assignments`)
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/assignments` | Authenticated | List assignments; optionally filter by `?courseId=` or `?status=`. |
+| `POST` | `/api/assignments` | Professor / Admin | Publish a new assignment (`courseId`, `title`, `description`, `dueDate`, `submissionType`, `oneDriveUrl`). |
+| `DELETE` | `/api/assignments/:id` | Professor / Admin | Delete an assignment milestone. |
+
+### 3. Groups (`/api/groups`)
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/groups` | Authenticated | List all active student project teams with designated leaders. |
+| `POST` | `/api/groups` | Student | Create a new project group (creator automatically becomes `leader`). |
+| `POST` | `/api/groups/:id/members` | Student | Invite peers to team via Student ID or College Email. |
+| `DELETE` | `/api/groups/:id` | Group Leader / Admin | Dissolve team and reset member allocations. |
+
+### 4. Submissions & Leader Enforcement (`/api/submissions`)
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/submissions` | Authenticated | List verified submissions. |
+| `POST` | `/api/submissions/confirm` | Student | Confirm submission. For `group` assignments, strictly verifies `req.user.id == group.leader_id`. Non-leaders receive **HTTP 403 Forbidden**. Propagates `acknowledged` status to all group members. |
 
 ---
 
-## 5. API Endpoint Details
+## 4. Pre-Configured Test Accounts
 
-All protected endpoints require an `Authorization: Bearer <JWT_TOKEN>` header.
-
-| Method | Endpoint | Access Level | Description | Key Request / Response |
+| Role | Name | Email | Password | Details |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/login` | Public (Rate-Limited) | Authenticate user & issue JWT | Body: `{ email, password }`<br/>Returns: `{ token, user }` |
-| `GET` | `/api/auth/me` | Authenticated | Fetch active user profile from session | Returns: `{ user }` |
-| `POST` | `/api/auth/students` | Admin Only | Register new student into system | Body: `{ name, email, studentId, department, password? }` |
-| `POST` | `/api/auth/change-password` | Authenticated | Self-service password change | Body: `{ currentPassword, newPassword }` |
-| `PUT` | `/api/auth/profile` | Authenticated | Update user display name | Body: `{ name }` |
-| `GET` | `/api/auth/available-accounts` | Public | List authorized seed accounts | Returns: `User[]` |
-| `GET` | `/api/groups` | Authenticated | List all active student project groups | Returns: `Group[]` with nested `members` |
-| `POST` | `/api/groups` | Student / Admin | Create a new project group | Body: `{ name }`<br/>*Enforces single-group policy* |
-| `POST` | `/api/groups/:groupId/members` | Student / Admin (IDOR Guard) | Invite member by email or Student ID | Body: `{ studentIdentifier }` |
-| `DELETE` | `/api/groups/:groupId` | Group Leader / Admin | Dissolve group and clean up members | Params: `groupId` |
-| `GET` | `/api/assignments` | Authenticated | Fetch course milestones | Returns: `Assignment[]` with creator details |
-| `POST` | `/api/assignments` | Admin Only | Create and publish assignment | Body: `{ title, description, dueDate, onedriveUrl, assignedTo }` |
-| `PUT` | `/api/assignments/:id` | Admin Only | Edit assignment details | Body: Partial assignment fields |
-| `DELETE` | `/api/assignments/:id` | Admin Only | Delete assignment and submissions | Params: `id` |
-| `GET` | `/api/submissions` | Authenticated | List confirmed submissions | Returns: `Submission[]` |
-| `POST` | `/api/submissions/confirm` | Student / Admin | Two-step OneDrive submission confirmation | Body: `{ assignmentId, notes? }` |
-| `GET` | `/api/submissions/analytics` | Admin Only | Aggregated KPI statistics | Returns: `{ totalAssignments, activeGroups, verifiedSubmissions, completionRate }` |
-| `GET` | `/api/health` | Public | System and PostgreSQL health check | Returns: `{ status: "healthy", database: "connected" }` |
+| **Professor** | Prof. Suhitha Rao Boinapally | `prof.suhitha@joineazy.edu` | `password123` | Instructor for CS101 & CS102 |
+| **Student (Leader)** | Vivek Rai | `vivek.rai@joineazy.edu` | `password123` | Leader of *CodeCraft Innovators* (CS101) |
+| **Student (Member)** | Ananya Sen | `ananya.sen@joineazy.edu` | `password123` | Member of *CodeCraft Innovators* (tests 403 guard) |
+
+### Verification Walkthrough:
+1. **Login as Ananya Sen** (`ananya.sen@joineazy.edu`):
+   - Notice the CS101 group assignment button is disabled with message: *"Awaiting Group Leader confirmation"*.
+   - Direct API calls reject with HTTP 403: `"Only the Group Leader can submit or acknowledge group assignments."`
+2. **Login as Vivek Rai** (`vivek.rai@joineazy.edu`):
+   - Notice Vivek has the **Leader: Vivek Rai (You)** badge and an active **"Confirm & Acknowledge Submission"** button.
+   - Click to complete two-step verification. The button updates to green **Acknowledged** with Framer Motion checkmark feedback.
+3. **Switch back to Ananya Sen**:
+   - The assignment immediately displays the green **Submission Acknowledged** banner and status badge!
 
 ---
 
-## 6. Key Design & Deployment Decisions
+## 5. Local Setup & Execution
 
-1. **Decoupled External Storage (OneDrive) + Relational Audit Trail:**
-   - Instead of streaming large student archive files through the Node.js API server, assignments leverage shared OneDrive repository folders.
-   - The two-step verification mechanism ensures academic accountability: students explicitly attest to their submission, and the server records the verifying student, group ID, and ISO timestamp.
+### Option A: Docker Compose (All Services)
+```bash
+docker compose up --build
+```
+- **Frontend:** [http://localhost:5173](http://localhost:5173)
+- **Backend API:** [http://localhost:5000/api](http://localhost:5000/api)
+- **PostgreSQL:** `localhost:5432`
 
-2. **Zero-Mock Pure PostgreSQL Persistence:**
-   - All mock or LocalStorage fallbacks have been completely eliminated.
-   - All application state (users, groups, rosters, assignments, submissions) lives in and is verified through PostgreSQL 16.
-   - Client persistence is restricted exclusively to the Bearer JWT token in `localStorage` for session retention.
+### Option B: Native Development Setup
+1. **Database:** Start PostgreSQL and apply schema:
+   ```bash
+   psql -U joineazy_user -d joineazy_db -f backend/src/db/schema.sql
+   psql -U joineazy_user -d joineazy_db -f backend/src/db/seed.sql
+   ```
+2. **Backend:**
+   ```bash
+   cd backend
+   npm install
+   npm run build
+   npm run dev
+   ```
+3. **Frontend:**
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+4. **Automated Verification Script:**
+   ```bash
+   node test_task2.js
+   ```
 
-3. **Multi-Stage Containerization with Non-Root Security:**
-   - Both backend and frontend Dockerfiles employ multi-stage builds (`node:18-alpine` build runner, minimal production execution container).
-   - Backend container runs under non-privileged user `USER node` to prevent container-breakout escalation.
-   - PostgreSQL service includes automated schema and seed injection mounts with persistent volume storage (`pgdata`).
+---
 
-4. **Robust Input Sanitization & Date Normalization:**
-   - External OneDrive links are validated with strict regex patterns (`http://` or `https://`).
-   - Text inputs (group names, assignment descriptions, profile names) are sanitized through XSS-neutralizing filters before database persistence.
-   - Deadline inputs from browser `<input type="datetime-local" />` are automatically parsed and normalized to UTC ISO 8601 timestamps on both frontend and backend.
+## 6. Architecture & Deployment Decisions
+
+- **Relational Integrity:** Foreign keys with `ON DELETE CASCADE` ensure clean cascading deletions when a course or group is removed.
+- **Group Leader Propagations:** Submissions for group assignments store both `assignment_id` and `group_id`. Queries join on `group_id` so that an acknowledgment recorded by the leader immediately reflects for every member of the group without redundant records.
+- **Zero-Storage Architecture:** Using external OneDrive folders protects the application from binary upload overhead while providing an institutional audit trail with two-step verifications.
+- **Frontend Design System:** Strict token conformance via CSS custom properties in `index.css` and Tailwind classes without hardcoded inline color values.

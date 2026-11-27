@@ -2,6 +2,7 @@ import { getStoredToken, setStoredToken, clearStoredToken } from './storage';
 import { User } from '../data/mockUsers';
 import { Group } from '../data/mockGroups';
 import { Assignment, Submission } from '../data/mockAssignments';
+import { Course } from '../data/mockCourses';
 
 const API_BASE = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -105,6 +106,47 @@ class ApiClient {
     return result.user;
   }
 
+  // --- Courses API ---
+  async getCourses(): Promise<Course[]> {
+    const res = await fetch(`${API_BASE}/courses`, {
+      headers: this.getHeaders(true),
+    });
+    return this.handleResponse<Course[]>(res, 'Failed to fetch courses');
+  }
+
+  async getCourseById(id: string): Promise<Course> {
+    const res = await fetch(`${API_BASE}/courses/${id}`, {
+      headers: this.getHeaders(true),
+    });
+    return this.handleResponse<Course>(res, 'Failed to fetch course details');
+  }
+
+  async createCourse(data: { code: string; title: string; description?: string }): Promise<Course> {
+    const res = await fetch(`${API_BASE}/courses`, {
+      method: 'POST',
+      headers: this.getHeaders(true),
+      body: JSON.stringify(data),
+    });
+    return this.handleResponse<Course>(res, 'Failed to create course');
+  }
+
+  async enrollStudent(courseId: string, studentIdentifier: string): Promise<{ enrollment: any; student: User }> {
+    const res = await fetch(`${API_BASE}/courses/${courseId}/enroll`, {
+      method: 'POST',
+      headers: this.getHeaders(true),
+      body: JSON.stringify({ studentIdentifier: studentIdentifier.trim() }),
+    });
+    return this.handleResponse<{ enrollment: any; student: User }>(res, 'Failed to enroll student');
+  }
+
+  async deleteCourse(courseId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/courses/${courseId}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(true),
+    });
+    await this.handleResponse<{ message: string }>(res, 'Failed to delete course');
+  }
+
   // --- Groups API ---
   async getGroups(): Promise<Group[]> {
     const res = await fetch(`${API_BASE}/groups`, {
@@ -113,11 +155,12 @@ class ApiClient {
     return this.handleResponse<Group[]>(res, 'Failed to fetch groups');
   }
 
-  async createGroup(name: string): Promise<Group> {
+  async createGroup(data: { name: string; courseId?: string } | string): Promise<Group> {
+    const body = typeof data === 'string' ? { name: data.trim() } : data;
     const res = await fetch(`${API_BASE}/groups`, {
       method: 'POST',
       headers: this.getHeaders(true),
-      body: JSON.stringify({ name: name.trim() }),
+      body: JSON.stringify(body),
     });
     return this.handleResponse<Group>(res, 'Failed to create group');
   }
@@ -140,14 +183,26 @@ class ApiClient {
   }
 
   // --- Assignments API ---
-  async getAssignments(): Promise<Assignment[]> {
-    const res = await fetch(`${API_BASE}/assignments`, {
+  async getAssignments(params?: { courseId?: string; status?: string }): Promise<Assignment[]> {
+    const query = new URLSearchParams();
+    if (params?.courseId) query.append('courseId', params.courseId);
+    if (params?.status) query.append('status', params.status);
+    const queryString = query.toString() ? `?${query.toString()}` : '';
+
+    const res = await fetch(`${API_BASE}/assignments${queryString}`, {
       headers: this.getHeaders(true),
     });
     return this.handleResponse<Assignment[]>(res, 'Failed to fetch assignments');
   }
 
-  async createAssignment(data: Omit<Assignment, 'id' | 'createdAt'>): Promise<Assignment> {
+  async createAssignment(data: {
+    courseId: string;
+    title: string;
+    description: string;
+    dueDate: string;
+    submissionType: 'individual' | 'group';
+    oneDriveUrl: string;
+  }): Promise<Assignment> {
     const res = await fetch(`${API_BASE}/assignments`, {
       method: 'POST',
       headers: this.getHeaders(true),
@@ -174,8 +229,8 @@ class ApiClient {
 
   async confirmSubmission(params: {
     assignmentId: string;
-    groupId: string;
-    oneDriveVerified: boolean;
+    groupId?: string | null;
+    oneDriveVerified?: boolean;
     notes?: string;
   }): Promise<Submission> {
     const res = await fetch(`${API_BASE}/submissions/confirm`, {
@@ -183,8 +238,7 @@ class ApiClient {
       headers: this.getHeaders(true),
       body: JSON.stringify({
         assignmentId: params.assignmentId,
-        groupId: params.groupId,
-        onedriveVerified: params.oneDriveVerified,
+        groupId: params.groupId || undefined,
         notes: params.notes,
       }),
     });

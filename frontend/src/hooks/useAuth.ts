@@ -109,7 +109,8 @@ export function useAuth() {
     changePassword,
     updateProfile,
     refetchUsers: fetchUsers,
-    isAdmin: currentUser?.role === 'admin',
+    isAdmin: currentUser?.role === 'admin' || currentUser?.role === 'professor',
+    isProfessor: currentUser?.role === 'professor',
     isStudent: currentUser?.role === 'student',
   };
 }

@@ -2,13 +2,14 @@ import React from 'react';
 import clsx from 'clsx';
 import {
   LayoutDashboard,
+  BookOpen,
   Users,
   FileCheck2,
   BarChart3,
   UserCheck,
 } from 'lucide-react';
 
-export type NavTab = 'dashboard' | 'groups' | 'assignments' | 'analytics' | 'students';
+export type NavTab = 'dashboard' | 'courses' | 'groups' | 'assignments' | 'analytics' | 'students';
 
 export interface SidebarProps {
   activeTab: NavTab;
@@ -23,6 +24,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const items = [
     { id: 'dashboard' as NavTab, label: 'Overview', icon: LayoutDashboard },
+    { id: 'courses' as NavTab, label: 'Courses', icon: BookOpen },
     { id: 'groups' as NavTab, label: isAdmin ? 'All Groups' : 'My Group', icon: Users },
     { id: 'assignments' as NavTab, label: 'Assignments', icon: FileCheck2 },
     ...(isAdmin

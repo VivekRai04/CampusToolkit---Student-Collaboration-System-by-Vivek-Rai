@@ -36,12 +36,13 @@ export function useGroups(currentUser: User | null) {
   }, [groups, currentUser]);
 
   const createGroup = useCallback(
-    async (name: string) => {
+    async (groupData: string | { name: string; courseId?: string }) => {
       if (!currentUser) throw new Error('You must be logged in to create a group.');
       setIsLoading(true);
       setError(null);
       try {
-        const newGroup = await api.createGroup(name);
+        const payload = typeof groupData === 'string' ? { name: groupData } : groupData;
+        const newGroup = await api.createGroup(payload);
         await fetchGroups();
         return newGroup;
       } catch (err: any) {

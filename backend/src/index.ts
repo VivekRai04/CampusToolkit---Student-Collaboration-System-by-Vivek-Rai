@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { ENV } from './config/env.js';
 import { pool } from './config/db.js';
 import authRoutes from './routes/auth.routes.js';
+import courseRoutes from './routes/course.routes.js';
 import groupRoutes from './routes/group.routes.js';
 import assignmentRoutes from './routes/assignment.routes.js';
 import submissionRoutes from './routes/submission.routes.js';
@@ -64,6 +65,7 @@ app.get('/api/health', async (_req, res) => {
 
 // 5. Mount Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/courses', courseRoutes);
 app.use('/api/groups', groupRoutes);
 app.use('/api/assignments', assignmentRoutes);
 app.use('/api/submissions', submissionRoutes);
