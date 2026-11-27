@@ -39,7 +39,7 @@ export const EnrollStudentForm: React.FC<EnrollStudentFormProps> = ({
 
       <Input
         label="Student Email or Student ID"
-        placeholder="e.g. vivek.rai@joineazy.edu or STU-2026-001"
+        placeholder="e.g. student.vivek@gmail.com or STU-2026-001"
         helperText="Enter the registered email or student ID of the student"
         error={errors.studentIdentifier?.message}
         {...register('studentIdentifier')}

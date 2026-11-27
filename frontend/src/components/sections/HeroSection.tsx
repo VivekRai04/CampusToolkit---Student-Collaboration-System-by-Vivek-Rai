@@ -26,7 +26,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         <div className="space-y-2 max-w-2xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-semibold text-white/95">
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            <span>Welcome to Joineazy Learning Management Platform</span>
+            <span>Welcome to CampusToolkit Learning Management Platform</span>
           </div>
 
           <h1 className="text-fs-3xl font-black tracking-tight leading-tight">

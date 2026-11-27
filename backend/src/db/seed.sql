@@ -1,13 +1,13 @@
--- Task 2 Seed Data for Joineazy Student, Group & Assignment Management System
+-- Task 2 Seed Data for CampusToolkit - Student, Group & Assignment Management System
 -- Password for all seed users is 'password123'
 -- Hash is bcrypt $2a$10$yS9eX5E3c0UZZqU1V1fW1eZ9pU6XJk0bJdJ4X3K9H5w7E6p8m1n0q
 
 -- 1. SEED USERS (1 Professor + 2 Students)
 INSERT INTO users (id, name, email, password_hash, role, student_id, department)
 VALUES
-    ('a0000000-0000-0000-0000-000000000001', 'Prof. Suhitha Rao Boinapally', 'prof.suhitha@joineazy.edu', '$2a$10$yS9eX5E3c0UZZqU1V1fW1eZ9pU6XJk0bJdJ4X3K9H5w7E6p8m1n0q', 'professor', NULL, 'Computer Science & Engineering'),
-    ('b0000000-0000-0000-0000-000000000001', 'Vivek Rai', 'vivek.rai@joineazy.edu', '$2a$10$yS9eX5E3c0UZZqU1V1fW1eZ9pU6XJk0bJdJ4X3K9H5w7E6p8m1n0q', 'student', 'STU-2026-001', 'Computer Science & Engineering'),
-    ('b0000000-0000-0000-0000-000000000002', 'Ananya Sen', 'ananya.sen@joineazy.edu', '$2a$10$yS9eX5E3c0UZZqU1V1fW1eZ9pU6XJk0bJdJ4X3K9H5w7E6p8m1n0q', 'student', 'STU-2026-002', 'Computer Science & Engineering')
+    ('a0000000-0000-0000-0000-000000000001', 'Prof. Suhitha Rao Boinapally', 'suhitharao.boinapally@gmail.com', '$2a$10$yS9eX5E3c0UZZqU1V1fW1eZ9pU6XJk0bJdJ4X3K9H5w7E6p8m1n0q', 'professor', NULL, 'Computer Science & Engineering'),
+    ('b0000000-0000-0000-0000-000000000001', 'Vivek Rai', 'student.vivek@gmail.com', '$2a$10$yS9eX5E3c0UZZqU1V1fW1eZ9pU6XJk0bJdJ4X3K9H5w7E6p8m1n0q', 'student', 'STU-2026-001', 'Computer Science & Engineering'),
+    ('b0000000-0000-0000-0000-000000000002', 'Ananya Sen', 'student.ananya@gmail.com', '$2a$10$yS9eX5E3c0UZZqU1V1fW1eZ9pU6XJk0bJdJ4X3K9H5w7E6p8m1n0q', 'student', 'STU-2026-002', 'Computer Science & Engineering')
 ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
     email = EXCLUDED.email,

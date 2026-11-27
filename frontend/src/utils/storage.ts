@@ -1,9 +1,9 @@
 // Minimal secure token storage for JWT session persistence across browser reloads
-const TOKEN_KEY = 'joineazy_jwt_token';
+const TOKEN_KEY = 'campustoolkit_jwt_token';
 
 export function getStoredToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem(TOKEN_KEY);
+  return localStorage.getItem(TOKEN_KEY) || localStorage.getItem('joineazy_jwt_token');
 }
 
 export function setStoredToken(token: string | null): void {

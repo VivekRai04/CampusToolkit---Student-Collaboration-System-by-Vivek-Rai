@@ -266,7 +266,7 @@ export const App: React.FC = () => {
             <Layers className="w-7 h-7" />
           </div>
           <h2 className="text-fs-3xl font-black text-slate-900 tracking-tight">
-            Joineazy Portal
+            CampusToolkit Portal
           </h2>
           <p className="mt-1 text-fs-sm text-slate-500">
             Sign in to access your course milestones and group deliverables

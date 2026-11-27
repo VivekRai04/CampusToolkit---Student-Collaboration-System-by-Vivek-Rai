@@ -1,14 +1,14 @@
 const API_BASE = 'http://localhost:5000/api';
 
 async function runTest() {
-  console.log('--- TASK 2 VERIFICATION TEST SUITE ---');
+  console.log('--- CAMPUSTOOLKIT TASK 2 VERIFICATION TEST SUITE ---');
 
   // 1. Prof Login
   console.log('\n1. Testing Prof Login...');
   const profRes = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'prof.suhitha@joineazy.edu', password: 'password123' }),
+    body: JSON.stringify({ email: 'suhitharao.boinapally@gmail.com', password: 'password123' }),
   });
   const profData = await profRes.json();
   console.log(`Prof Logged In: ${profData.user.name} (Role: ${profData.user.role})`);
@@ -30,7 +30,7 @@ async function runTest() {
   const vivekRes = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'vivek.rai@joineazy.edu', password: 'password123' }),
+    body: JSON.stringify({ email: 'student.vivek@gmail.com', password: 'password123' }),
   });
   const vivekData = await vivekRes.json();
   console.log(`Vivek Logged In: ${vivekData.user.name}`);
@@ -52,7 +52,7 @@ async function runTest() {
   const ananyaRes = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'ananya.sen@joineazy.edu', password: 'password123' }),
+    body: JSON.stringify({ email: 'student.ananya@gmail.com', password: 'password123' }),
   });
   const ananyaData = await ananyaRes.json();
   console.log(`Ananya Logged In: ${ananyaData.user.name}`);

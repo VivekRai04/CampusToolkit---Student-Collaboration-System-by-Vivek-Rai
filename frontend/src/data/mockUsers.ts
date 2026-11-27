@@ -14,7 +14,7 @@ export const mockUsers: User[] = [
   {
     id: 'a0000000-0000-0000-0000-000000000001',
     name: 'Prof. Suhitha Rao Boinapally',
-    email: 'prof.suhitha@joineazy.edu',
+    email: 'suhitharao.boinapally@gmail.com',
     password: 'password123',
     role: 'admin',
     department: 'Computer Science & Engineering',
@@ -22,7 +22,7 @@ export const mockUsers: User[] = [
   {
     id: 'b0000000-0000-0000-0000-000000000001',
     name: 'Vivek Rai',
-    email: 'vivek.rai@joineazy.edu',
+    email: 'student.vivek@gmail.com',
     password: 'password123',
     role: 'student',
     studentId: 'STU-2026-001',

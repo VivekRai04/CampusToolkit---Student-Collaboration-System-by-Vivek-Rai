@@ -9,7 +9,7 @@ if (!jwtSecret) {
     throw new Error('CRITICAL SECURITY ERROR: JWT_SECRET must be explicitly defined in production.');
   } else {
     console.warn('⚠️ [SECURITY WARNING] process.env.JWT_SECRET not set. Using ephemeral dev key for local development only.');
-    jwtSecret = 'joineazy_dev_ephemeral_jwt_secret_key_2026';
+    jwtSecret = 'campustoolkit_dev_ephemeral_jwt_secret_key_2026';
   }
 }
 

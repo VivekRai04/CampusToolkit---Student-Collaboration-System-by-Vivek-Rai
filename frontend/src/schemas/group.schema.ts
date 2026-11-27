@@ -10,7 +10,7 @@ export const createGroupSchema = z.object({
 export const inviteMemberSchema = z.object({
   studentIdentifier: z
     .string()
-    .min(3, 'Enter a valid student email (e.g. rohan@joineazy.edu) or ID (e.g. STU-2026-003)'),
+    .min(3, 'Enter a valid student email (e.g. rohan@gmail.com) or ID (e.g. STU-2026-003)'),
 });
 
 export type CreateGroupFormData = z.infer<typeof createGroupSchema>;

@@ -46,7 +46,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, isLoading }) => 
       <form onSubmit={handleSubmit(handleFormSubmit)} className="flex flex-col gap-4">
         <Input
           label="College Academic Email"
-          placeholder="e.g. prof.rai@joineazy.edu"
+          placeholder="e.g. suhitharao.boinapally@gmail.com"
           type="email"
           error={errors.email?.message}
           {...register('email')}

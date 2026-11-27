@@ -1,4 +1,6 @@
-# CampusToolkit — Student Collaboration & Course Management System by Vivek Rai
+# CampusToolkit — Student Collaboration & Course Management System
+
+> **Developed by Vivek Santhosh Rai (M.Sc. IT)**
 
 A production-hardened, role-based academic portal upgraded for **Round 2 / Task 2**. It introduces a **Courses abstraction layer** connecting Students, Professors, Assignments, and Groups, and enforces strict **Group Leader Authorization** for project milestone acknowledgments, complete with responsive course grid portals and smooth UI feedback.
 
@@ -154,15 +156,15 @@ erDiagram
 
 | Role | Name | Email | Password | Details |
 | :--- | :--- | :--- | :--- | :--- |
-| **Professor** | Prof. Suhitha Rao Boinapally | `prof.suhitha@joineazy.edu` | `password123` | Instructor for CS101 & CS102 |
-| **Student (Leader)** | Vivek Rai | `vivek.rai@joineazy.edu` | `password123` | Leader of *CodeCraft Innovators* (CS101) |
-| **Student (Member)** | Ananya Sen | `ananya.sen@joineazy.edu` | `password123` | Member of *CodeCraft Innovators* (tests 403 guard) |
+| **Professor** | Prof. Suhitha Rao Boinapally | `suhitharao.boinapally@gmail.com` *(or `prof.suhitha@gmail.com`)* | `password123` | Instructor for CS101 & CS102 |
+| **Student (Leader)** | Vivek Rai | `student.vivek@gmail.com` *(or `vivek.rai@gmail.com`)* | `password123` | Leader of *CodeCraft Innovators* (CS101) |
+| **Student (Member)** | Ananya Sen | `student.ananya@gmail.com` *(or `ananya.sen@gmail.com`)* | `password123` | Member of *CodeCraft Innovators* (tests 403 guard) |
 
 ### Verification Walkthrough:
-1. **Login as Ananya Sen** (`ananya.sen@joineazy.edu`):
+1. **Login as Ananya Sen** (`student.ananya@gmail.com`):
    - Notice the CS101 group assignment button is disabled with message: *"Awaiting Group Leader confirmation"*.
    - Direct API calls reject with HTTP 403: `"Only the Group Leader can submit or acknowledge group assignments."`
-2. **Login as Vivek Rai** (`vivek.rai@joineazy.edu`):
+2. **Login as Vivek Rai** (`student.vivek@gmail.com`):
    - Notice Vivek has the **Leader: Vivek Rai (You)** badge and an active **"Confirm & Acknowledge Submission"** button.
    - Click to complete two-step verification. The button updates to green **Acknowledged** with Framer Motion checkmark feedback.
 3. **Switch back to Ananya Sen**:
@@ -208,6 +210,7 @@ docker compose up --build
 
 ## 6. Architecture & Deployment Decisions
 
+- **Author & Copyright Attribution:** Developed by Vivek Santhosh Rai (M.Sc. IT).
 - **Relational Integrity:** Foreign keys with `ON DELETE CASCADE` ensure clean cascading deletions when a course or group is removed.
 - **Group Leader Propagations:** Submissions for group assignments store both `assignment_id` and `group_id`. Queries join on `group_id` so that an acknowledgment recorded by the leader immediately reflects for every member of the group without redundant records.
 - **Zero-Storage Architecture:** Using external OneDrive folders protects the application from binary upload overhead while providing an institutional audit trail with two-step verifications.

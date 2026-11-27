@@ -24,7 +24,7 @@ export const Layout: React.FC<LayoutProps> = ({
       </main>
       <footer className="border-t border-border bg-surface py-4 text-center text-fs-xs text-slate-500">
         <p>
-          Joineazy Full-Stack Prototype • Student, Group & Assignment Management System
+          CampusToolkit • Student, Group & Assignment Management System • Developed by Vivek Santhosh Rai (M.Sc. IT)
         </p>
       </footer>
     </div>

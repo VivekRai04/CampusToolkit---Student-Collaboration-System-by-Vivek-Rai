@@ -1,6 +1,8 @@
-# Joineazy — Local Setup & Execution Guide
+# CampusToolkit — Local Setup & Execution Guide
 
-This guide provides step-by-step instructions to get the **Joineazy Student, Group & Assignment Management System** up and running on your local machine.
+> **Developed by Vivek Santhosh Rai (M.Sc. IT)**
+
+This guide provides step-by-step instructions to get the **CampusToolkit Student, Group & Assignment Management System** up and running on your local machine.
 
 ---
 
@@ -35,7 +37,7 @@ docker compose up --build
 > **Tip:** Add `-d` to run in detached (background) mode: `docker compose up --build -d`
 
 ### Step 3: Access the Application
-Once the terminal displays `Joineazy Hardened Backend API listening on port 5000`:
+Once the terminal displays `CampusToolkit Hardened Backend API listening on port 5000`:
 
 - 🌐 **Frontend Web App:** [http://localhost:5173](http://localhost:5173)
 - 📡 **Backend Health Check:** [http://localhost:5000/api/health](http://localhost:5000/api/health)
@@ -96,7 +98,7 @@ docker compose up db -d
    PGUSER=joineazy_user
    PGPASSWORD=joineazy_password
    PGDATABASE=joineazy_db
-   JWT_SECRET=joineazy_super_secret_jwt_key_2026
+   JWT_SECRET=campustoolkit_super_secret_jwt_key_2026
    CLIENT_URL=http://localhost:5173
    ```
 4. Build & start the backend server:
@@ -132,8 +134,9 @@ The system is pre-seeded with authorized accounts:
 
 | Role | Name | Email | Password | Starting State |
 | :--- | :--- | :--- | :--- | :--- |
-| **Admin (Professor)** | Prof. Suhitha Rao Boinapally | `prof.suhitha@joineazy.edu` | `password123` | Can create assignments & register students |
-| **Student** | Vivek Rai | `vivek.rai@joineazy.edu` | `password123` | Unassigned (ready to form or join a group) |
+| **Professor / Admin** | Prof. Suhitha Rao Boinapally | `suhitharao.boinapally@gmail.com` | `password123` | Can create courses & assignments, enroll students |
+| **Student (Leader)** | Vivek Rai | `student.vivek@gmail.com` | `password123` | Designated Group Leader for CodeCraft Innovators |
+| **Student (Member)** | Ananya Sen | `student.ananya@gmail.com` | `password123` | Group Member (tests strict 403 leader enforcement) |
 
 ---
 
@@ -141,42 +144,35 @@ The system is pre-seeded with authorized accounts:
 
 To test the complete end-to-end academic workflow:
 
-### Flow 1: Professor (Admin) Experience
+### Flow 1: Professor Experience
 1. Open [http://localhost:5173](http://localhost:5173) and sign in as:
-   - **Email:** `prof.suhitha@joineazy.edu`
+   - **Email:** `suhitharao.boinapally@gmail.com`
    - **Password:** `password123`
-2. **Create an Assignment:**
-   - Under the **Assignments** tab, click **"Add Assignment"**.
-   - Enter a title, instructions, due date, and your OneDrive submission link.
-   - Click **"Publish Assignment"**.
-3. **Register a New Student:**
-   - Under the **Student Directory** tab, click **"Register New Student"**.
-   - Fill in student details (e.g., Name: `Aditi Sharma`, Email: `aditi@joineazy.edu`, ID: `STU-2026-002`).
-4. **Monitor Deliverables:**
-   - Review the **Submission Tracking Matrix** to see group submission statuses in real time (*Submitted*, *Pending*, *Overdue*).
-5. Click **"Sign Out"** in the top-right header.
+2. **Create a Course:**
+   - Under the **Courses** tab, click **"Create Course"**.
+   - Enter a code (e.g. `CS103`), title, and overview description.
+3. **Publish an Assignment:**
+   - Click **"Add Assignment"**, select the course, choose **Group** or **Individual**, and provide the OneDrive link.
+4. **Register or Enroll Students:**
+   - Use the **Student Directory** to register students, or click **"Enroll Student"** on any course card.
+5. **Monitor Deliverables:**
+   - Review the **Submission Tracking Matrix** to see group and individual submission statuses in real time.
+6. Click **"Sign Out"** in the top-right header.
 
 ---
 
-### Flow 2: Student Experience
-1. Sign in as:
-   - **Email:** `vivek.rai@joineazy.edu`
+### Flow 2: Student Experience & Group Leader Enforcement
+1. Sign in as **Ananya Sen (Group Member)**:
+   - **Email:** `student.ananya@gmail.com`
    - **Password:** `password123`
-2. **Form a Project Group:**
-   - Click **"Create Group Now"** or **"Form a Group"**.
-   - Name your team (e.g. `CodeCraft Innovators`).
-   - Vivek Rai automatically becomes the group **Leader**.
-3. **Invite Group Members:**
-   - Click **"Add Member"** on your group card.
-   - Type the Student ID (e.g. `STU-2026-002`) or email of an enrolled student.
-4. **Two-Step Deliverable Verification:**
-   - In the **Course Assignments** section, click **"Open OneDrive Folder"** to inspect deliverables.
-   - Click **"Confirm Submission"** on the assignment card.
-   - In the verification modal, check the attestation box: *"Yes, our group has uploaded all required files to OneDrive"*.
-   - Add deliverable notes and click **"Confirm & Record Submission"**.
-   - Notice the live progress bar immediately updates to reflect the completed deliverable!
-5. **Self-Service Profile & Password:**
-   - Click **"Edit Name"** or **"Change Password"** on the user profile card at any time.
+2. Notice the CS101 Group Assignment displays: *"Awaiting Group Leader confirmation"*, and the submission button is disabled.
+3. Sign out and sign in as **Vivek Rai (Group Leader)**:
+   - **Email:** `student.vivek@gmail.com`
+   - **Password:** `password123`
+4. Notice Vivek has the **Leader: Vivek Rai (You)** badge and an active **"Confirm & Acknowledge Submission"** button.
+5. Click **"Confirm & Acknowledge Submission"**, complete the attestation checkbox, and record the deliverable.
+6. The card immediately transitions to green **Acknowledged** with Framer Motion checkmark feedback.
+7. Sign back in as Ananya Sen: the submission status is immediately updated to **Acknowledged** for the whole group!
 
 ---
 
@@ -188,9 +184,6 @@ If you have a local PostgreSQL instance running on your machine:
 - Change the host port mapping in `docker-compose.yml` to `"5433:5432"` and update `PGPORT=5433` in `backend/.env`.
 
 ### Port 5000 or 5173 is already in use
-- Check running processes:
-  - Windows: `Get-Process -Id (Get-NetTCPConnection -LocalPort 5000).OwningProcess`
-  - Linux/Mac: `lsof -i :5000`
 - Terminate the conflicting process or change the port in `.env` / `vite.config.ts`.
 
 ### How to reset database to initial seed

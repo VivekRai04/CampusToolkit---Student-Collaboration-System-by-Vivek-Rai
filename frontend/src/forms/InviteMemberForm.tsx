@@ -38,7 +38,7 @@ export const InviteMemberForm: React.FC<InviteMemberFormProps> = ({
 
       <Input
         label="Student Email or Student ID"
-        placeholder="e.g. rohan@joineazy.edu or STU-2026-003"
+        placeholder="e.g. rohan@gmail.com or STU-2026-003"
         helperText="Enter the student's registered college email address or student identifier."
         error={errors.studentIdentifier?.message}
         {...register('studentIdentifier')}

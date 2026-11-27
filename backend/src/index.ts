@@ -79,7 +79,7 @@ app.use((_req, res) => {
 app.use(errorHandler);
 
 app.listen(ENV.PORT, () => {
-  console.log(`🛡️ Joineazy Hardened Backend API listening on port ${ENV.PORT} [${ENV.NODE_ENV}]`);
+  console.log(`🛡️ CampusToolkit Hardened Backend API listening on port ${ENV.PORT} [${ENV.NODE_ENV}]`);
   console.log(`📡 Health Check: http://localhost:${ENV.PORT}/api/health`);
 });
 

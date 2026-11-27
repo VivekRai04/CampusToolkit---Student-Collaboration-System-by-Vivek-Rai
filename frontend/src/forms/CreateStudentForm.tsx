@@ -45,7 +45,7 @@ export const CreateStudentForm: React.FC<CreateStudentFormProps> = ({
         <Input
           label="College Email"
           type="email"
-          placeholder="e.g. ananya@joineazy.edu"
+          placeholder="e.g. student.ananya@gmail.com"
           error={errors.email?.message}
           {...register('email')}
         />

@@ -1,6 +1,8 @@
-# Authorized System Accounts & Credentials
+# CampusToolkit — Authorized System Accounts & Credentials
 
-This document contains the default credentials for accessing the **Joineazy Student, Group & Assignment Management System** (Task 2 / Round 2 Expansion).
+This document contains the default credentials for accessing the **CampusToolkit Student, Group & Assignment Management System** (Task 2 / Round 2 Expansion).
+
+> **Watermark & Author Attribution:** Developed by Vivek Santhosh Rai (M.Sc. IT)
 
 ---
 
@@ -8,9 +10,9 @@ This document contains the default credentials for accessing the **Joineazy Stud
 
 | Role | Name | Email | Student ID / Track | Course Role | Password |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Professor / Admin** | Prof. Suhitha Rao Boinapally | `prof.suhitha@joineazy.edu` | Faculty / CSE Dept | Course Instructor (CS101, CS102) | `password123` |
-| **Student (Group Leader)** | Vivek Rai | `vivek.rai@joineazy.edu` | `STU-2026-001` | **Group Leader** (*CodeCraft Innovators* - CS101) | `password123` |
-| **Student (Group Member)** | Ananya Sen | `ananya.sen@joineazy.edu` | `STU-2026-002` | **Group Member** (*CodeCraft Innovators* - CS101) | `password123` |
+| **Professor / Admin** | Prof. Suhitha Rao Boinapally | `suhitharao.boinapally@gmail.com` *(alias: `prof.suhitha@gmail.com`)* | Faculty / CSE Dept | Course Instructor (CS101, CS102) | `password123` |
+| **Student (Group Leader)** | Vivek Rai | `student.vivek@gmail.com` *(alias: `vivek.rai@gmail.com`)* | `STU-2026-001` | **Group Leader** (*CodeCraft Innovators* - CS101) | `password123` |
+| **Student (Group Member)** | Ananya Sen | `student.ananya@gmail.com` *(alias: `ananya.sen@gmail.com`)* | `STU-2026-002` | **Group Member** (*CodeCraft Innovators* - CS101) | `password123` |
 
 ---
 

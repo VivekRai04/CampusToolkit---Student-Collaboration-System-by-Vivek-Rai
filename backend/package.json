@@ -1,5 +1,5 @@
 {
-  "name": "joineazy-backend",
+  "name": "campustoolkit-backend",
   "version": "1.0.0",
   "description": "Student, Group & Assignment Management System Backend API",
   "main": "dist/index.js",

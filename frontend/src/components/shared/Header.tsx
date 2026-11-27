@@ -24,7 +24,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <span className="font-extrabold text-fs-lg text-slate-900 tracking-tight">
-                Joineazy
+                CampusToolkit
               </span>
               <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
                 Portal
