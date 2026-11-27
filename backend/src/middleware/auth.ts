@@ -83,7 +83,7 @@ export function requireGroupMembership(source: 'params' | 'body' = 'params', fie
 
     try {
       const membership = await query(
-        'SELECT role_in_group FROM group_members WHERE group_id = $1 AND user_id = $2',
+        'SELECT 1 FROM group_members WHERE group_id = $1 AND student_id = $2',
         [targetGroupId, user.id]
       );
 
