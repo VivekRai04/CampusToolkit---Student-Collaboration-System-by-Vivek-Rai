@@ -1,4 +1,4 @@
-# Joineazy: Student, Group & Assignment Management System
+# CampusToolkit---Student-Collaboration-System-by-Vivek-Rai
 
 A production-hardened, role-based academic portal enabling students to form project groups, invite members, and confirm assignment deliverables through a two-step OneDrive verification flow, while professors (administrators) publish course assignments, manage student enrollment, and monitor live submission progress.
 
